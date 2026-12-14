@@ -5,30 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demanda de bicicletas por hora: dá para prever amanhã? | Luan Carvalho</title>
 <meta name="description" content="Painel com 3.292.679 aluguéis da Capital Bikeshare (Washington, 2011 e 2012): curva por hora, clima, crescimento e previsão da demanda com erro medido.">
-<meta name="theme-color" content="#ECEEE9">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='16' width='6' height='12' fill='%2318202D'/%3E%3Crect x='13' y='9' width='6' height='19' fill='%23F2C230'/%3E%3Crect x='22' y='4' width='6' height='24' fill='%2318202D'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#F3EFE6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='16' width='6' height='12' fill='%231C2B26'/%3E%3Crect x='13' y='9' width='6' height='19' fill='%23EE8A6E'/%3E%3Crect x='22' y='4' width='6' height='24' fill='%231C2B26'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400..800&display=swap">
 <style>
-/* Mesma família visual do portfólio (carvalhoo3.github.io): papel frio, tinta grafite,
-   cobalto para ação e marca-texto amarelo só no dado que importa.
-   Detalhe próprio deste painel: o "relógio" de 24 horas no topo. */
+/* Identidade própria deste painel: papel creme, tinta verde-escura, petróleo para os dados
+   e vermelhão claro só nas horas de pico e no número que importa. Fonte: Public Sans.
+   Assinatura: o "relógio" de 24 horas no topo. */
 :root {
-  --papel: #ECEEE9;
-  --papel-2: #E1E5DE;
-  --folha: #F7F8F5;
-  --tinta: #18202D;
-  --grafite: #475163;
-  --linha: rgba(24, 32, 45, 0.16);
-  --linha-forte: rgba(24, 32, 45, 0.32);
-  --cobalto: #2B45D8;
-  --cobalto-escuro: #1F34AE;
-  --laranja: #D9822B;
-  --marca-texto: #F2C230;
-  --abaixo: #9AA3B2;
+  --papel: #F3EFE6;
+  --papel-2: #E6E0D3;
+  --folha: #FBF9F4;
+  --tinta: #1C2B26;
+  --grafite: #4C5A54;
+  --linha: rgba(28, 43, 38, 0.16);
+  --linha-forte: rgba(28, 43, 38, 0.32);
+  --petroleo: #0E6B6B;
+  --petroleo-escuro: #0A5050;
+  --ocre: #C7861A;
+  --marca-texto: #EE8A6E;
+  --abaixo: #A3ABA4;
 
-  --fonte: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --fonte: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --texto: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
   --pequeno: 0.875rem;
   --mini: 0.8125rem;
@@ -54,9 +54,9 @@ body {
 /* números tabulares só nas tabelas (nesta fonte a pontuação fica larga) */
 td.num { font-variant-numeric: tabular-nums; }
 ::selection { background: var(--marca-texto); color: var(--tinta); }
-a { color: var(--cobalto); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
-a:hover { color: var(--cobalto-escuro); text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--cobalto); outline-offset: 3px; border-radius: 2px; }
+a { color: var(--petroleo); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--petroleo-escuro); text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--petroleo); outline-offset: 3px; border-radius: 2px; }
 h1, h2, h3 { margin: 0; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; text-wrap: balance; }
 p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
 .pular { position: absolute; left: 1rem; top: -4rem; z-index: 30; background: var(--tinta); color: var(--papel); padding: 0.75rem 1rem; text-decoration: none; }
@@ -77,7 +77,7 @@ p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
 .marca small { font-size: 1em; font-weight: 500; color: var(--grafite); }
 .cabecalho nav ul { display: flex; margin: 0; padding: 0; list-style: none; }
 .cabecalho nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.7rem; color: var(--tinta); text-decoration: none; font-size: var(--pequeno); font-weight: 550; }
-.cabecalho nav a:hover { color: var(--cobalto); text-decoration: underline; }
+.cabecalho nav a:hover { color: var(--petroleo); text-decoration: underline; }
 .nav-secao { display: none; }
 @media (min-width: 52rem) { .nav-secao { display: list-item; } }
 @media (max-width: 24rem) { .marca small { display: none; } }
@@ -86,12 +86,11 @@ p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
 
 /* Topo */
 .topo { padding: clamp(2rem, 1.5rem + 3vw, 4rem) 0 0; }
-.sobrelinha { margin: 0 0 0.9rem; font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
 .topo h1 { font-size: var(--display); letter-spacing: -0.045em; line-height: 0.98; max-width: 21ch; margin-bottom: 1.1rem; }
 .lide { font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.3125rem); line-height: 1.45; max-width: 56ch; }
 .grifo {
-  background: linear-gradient(transparent 58%, var(--marca-texto) 58%, var(--marca-texto) 92%, transparent 92%);
-  padding: 0 0.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  font-weight: 650; text-decoration: underline 0.18em var(--marca-texto); text-underline-offset: 0.22em; text-decoration-skip-ink: none;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 
 /* Assinatura: o dia em 24 horas */
@@ -101,7 +100,7 @@ p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
 .faixa-horas { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.45rem 0.75rem; align-items: center; }
 .faixa-horas .rot { font-size: var(--mini); font-weight: 650; line-height: 1.2; }
 .celulas { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
-.celula { position: relative; height: 2.6rem; border-radius: 3px; background: var(--cobalto); transition: transform var(--rapido) var(--saida); animation: surgir 600ms var(--saida) both; }
+.celula { position: relative; height: 2.6rem; border-radius: 3px; background: var(--petroleo); transition: transform var(--rapido) var(--saida); animation: surgir 600ms var(--saida) both; }
 .celula:hover, .celula:focus-visible { transform: translateY(-2px); }
 .celula.pico::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 4px; border-radius: 2px; background: var(--marca-texto); box-shadow: 0 0 0 1px var(--tinta); }
 @keyframes surgir { from { opacity: 0; } to { opacity: 1; } }
@@ -112,7 +111,7 @@ p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
 @media (min-width: 64rem) { .eixo-horas li:nth-child(2n) { visibility: visible; } }
 .relogio-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin: 1.25rem 0 0; font-size: var(--mini); color: var(--grafite); }
 .escala { display: inline-flex; align-items: center; gap: 0.5rem; }
-.escala i { display: inline-block; width: 6rem; height: 0.7rem; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--cobalto) 8%, var(--folha)), var(--cobalto)); }
+.escala i { display: inline-block; width: 6rem; height: 0.7rem; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--petroleo) 8%, var(--folha)), var(--petroleo)); }
 .escala-pico i { width: 1.4rem; height: 4px; background: var(--marca-texto); box-shadow: 0 0 0 1px var(--tinta); }
 @media (max-width: 30rem) { .faixa-horas { grid-template-columns: 1fr; } .eixo-horas { grid-column: 1; } .celula { height: 2rem; } }
 
@@ -126,7 +125,7 @@ p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
 
 /* Seções: pergunta e resposta à esquerda, a prova à direita */
 .secao { display: grid; gap: 1.25rem 2.5rem; padding-top: var(--espaco-secao); }
-.secao-cabeca .num { display: block; font-size: var(--pequeno); font-weight: 700; color: var(--cobalto); margin-bottom: 0.5rem; }
+.secao-cabeca .num { display: block; font-size: var(--pequeno); font-weight: 700; color: var(--petroleo); margin-bottom: 0.5rem; }
 .secao-cabeca h2 { font-size: var(--titulo); margin-bottom: 0.9rem; }
 .resposta { font-size: 1.0625rem; line-height: 1.5; max-width: 38ch; }
 .secao-cabeca .apoio { font-size: var(--pequeno); color: var(--grafite); max-width: 40ch; }
@@ -197,11 +196,11 @@ select:disabled { opacity: 0.55; }
 .barra:hover, .barra:focus-visible { background: var(--papel-2); }
 .barra-nome { grid-column: 1 / -1; font-size: var(--mini); line-height: 1.3; }
 .barra-trilho { position: relative; height: 0.9rem; display: flex; gap: 2px; }
-.barra-cheia { height: 100%; border-radius: 0 3px 3px 0; background: var(--cobalto); transform-origin: left; transition: transform 520ms var(--saida); }
+.barra-cheia { height: 100%; border-radius: 0 3px 3px 0; background: var(--petroleo); transform-origin: left; transition: transform 520ms var(--saida); }
 .barra-cheia.parte { border-radius: 0; }
 .barra-cheia.parte:last-child { border-radius: 0 3px 3px 0; }
 .barra-cheia.abaixo { background: var(--abaixo); }
-.barra-cheia.laranja { background: var(--laranja); }
+.barra-cheia.ocre { background: var(--ocre); }
 .barra-media { position: absolute; top: -0.3rem; bottom: -0.3rem; width: 0; border-left: 2px dashed var(--tinta); }
 .barra-valor { font-size: var(--pequeno); font-weight: 700; text-align: right; white-space: nowrap; }
 @media (min-width: 40rem) {
@@ -213,7 +212,7 @@ select:disabled { opacity: 0.55; }
 .dica {
   position: fixed; z-index: 40; left: 0; top: 0; pointer-events: none; max-width: min(18rem, calc(100vw - 2rem));
   padding: 0.6rem 0.75rem; border-radius: var(--raio); background: var(--tinta); color: var(--papel);
-  font-size: var(--mini); line-height: 1.45; box-shadow: 0 8px 24px rgba(24, 32, 45, 0.22);
+  font-size: var(--mini); line-height: 1.45; box-shadow: 0 8px 24px rgba(28, 43, 38, 0.22);
   opacity: 0; transition: opacity 120ms;
 }
 .dica.visivel { opacity: 1; }
@@ -246,12 +245,12 @@ tbody tr:hover { background: var(--papel); }
 tr.linha-pico td:first-child { box-shadow: inset 4px 0 0 var(--marca-texto); font-weight: 700; }
 td.mini-barra { min-width: 8rem; font-weight: 650; }
 .trilho { position: relative; display: block; height: 0.5rem; margin-top: 0.3rem; background: var(--papel-2); border-radius: 2px; }
-.trilho > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--cobalto); }
+.trilho > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--petroleo); }
 .trilho > i { position: absolute; top: -3px; bottom: -3px; border-left: 2px solid var(--tinta); }
 .selo { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--marca-texto); color: var(--tinta); font-size: 0.75rem; font-weight: 700; }
 .nota-tabela { margin: 0.75rem 0 0; font-size: 0.75rem; color: var(--grafite); max-width: none; }
 details.ver-tabela { margin-top: 1.25rem; border-top: 1px solid var(--linha); }
-details.ver-tabela summary { display: flex; align-items: center; min-height: 44px; font-size: var(--pequeno); font-weight: 600; color: var(--cobalto); cursor: pointer; }
+details.ver-tabela summary { display: flex; align-items: center; min-height: 44px; font-size: var(--pequeno); font-weight: 600; color: var(--petroleo); cursor: pointer; }
 details.ver-tabela summary:hover { text-decoration: underline; }
 
 /* Imagens de reserva: aparecem só sem JavaScript */
@@ -274,8 +273,8 @@ details.ver-tabela summary:hover { text-decoration: underline; }
 }
 .botao:hover { background: var(--tinta); color: var(--papel); text-decoration: none; }
 .botao:active { transform: scale(0.97); }
-.botao-principal { background: var(--cobalto); border-color: var(--cobalto); color: #fff; }
-.botao-principal:hover { background: var(--cobalto-escuro); border-color: var(--cobalto-escuro); color: #fff; }
+.botao-principal { background: var(--petroleo); border-color: var(--petroleo); color: #fff; }
+.botao-principal:hover { background: var(--petroleo-escuro); border-color: var(--petroleo-escuro); color: #fff; }
 
 .rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; margin-top: var(--espaco-secao); padding: 1.5rem 0 2rem; border-top: 1px solid var(--linha); color: var(--grafite); font-size: var(--mini); }
 .rodape p { margin: 0; max-width: 70ch; }
@@ -295,7 +294,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
 
 <header class="cabecalho">
   <a class="marca" href="https://carvalhoo3.github.io/" aria-label="Luan Carvalho, voltar ao portfólio">
-    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="16" width="6" height="12" fill="currentColor"/><rect x="13" y="9" width="6" height="19" fill="#F2C230"/><rect x="22" y="4" width="6" height="24" fill="currentColor"/></svg>
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="16" width="6" height="12" fill="currentColor"/><rect x="13" y="9" width="6" height="19" fill="#EE8A6E"/><rect x="22" y="4" width="6" height="24" fill="currentColor"/></svg>
     <span>Luan Carvalho <small>· portfólio</small></span>
   </a>
   <nav aria-label="Seções do painel">
@@ -311,13 +310,12 @@ details.ver-tabela summary:hover { text-decoration: underline; }
 
 <main id="conteudo" class="miolo">
   <section class="topo" aria-labelledby="titulo">
-    <p class="sobrelinha">Caderno de previsão · 3.292.679 aluguéis da Capital Bikeshare, hora a hora · jan/2011 a dez/2012</p>
     <h1 id="titulo">Quantas bicicletas ter em cada hora, e quanto erra a previsão de amanhã</h1>
-    <p class="lide">Analisei 3.292.679 aluguéis de bicicletas compartilhadas em 2 anos. Às 17h de dia útil a demanda passou de <span class="grifo">886 aluguéis em 1 de cada 10 dias</span> de 2012. Para prever o dia seguinte, repetir a semana anterior errou 17,3%; uma regressão com o tempo do dia errou 16,8%, e sem o tempo, 28,9%.</p>
+    <p class="lide">Analisei 3.292.679 aluguéis de bicicletas compartilhadas em 2 anos. Às 17h de dia útil a demanda passou de <span class="grifo">886 aluguéis em 1 de cada 10 dias</span> de 2012. Para prever o dia seguinte, repetir a semana anterior errou 17,3% e uma regressão com o tempo do dia, 16,8%: o intervalo de 95% da diferença (0,4 ponto) vai de -3,9 a 4,9 e inclui o zero: na prática, empate. Sem o tempo, a regressão errou 28,9%.</p>
 
     <div class="relogio" role="group" aria-labelledby="relogio-titulo">
       <h2 id="relogio-titulo">O dia em 24 horas</h2>
-      <p>Média de aluguéis em cada hora, nos dois anos. Quanto mais escuro, mais bicicletas saem. O traço amarelo marca as horas de pico de 2012.</p>
+      <p>Média de aluguéis em cada hora, nos dois anos. Quanto mais escuro, mais bicicletas saem. O traço vermelho marca as horas de pico de 2012.</p>
       <div class="faixa-horas so-com-js" id="faixa-horas"></div>
       <div class="relogio-legenda so-com-js">
         <span class="escala"><i aria-hidden="true"></i>poucos → muitos aluguéis</span>
@@ -329,8 +327,8 @@ details.ver-tabela summary:hover { text-decoration: underline; }
     <ul class="indicadores" aria-label="Indicadores do período">
       <li><span class="ind-rotulo">Aluguéis em 2 anos</span><span class="ind-valor">3,29<small>milhões</small></span><span class="ind-contexto">81,2% feitos por assinantes (registrados); o resto, por usuários casuais.</span></li>
       <li><span class="ind-rotulo">Crescimento 2011 → 2012</span><span class="ind-valor">+64,9<small>%</small></span><span class="ind-contexto">De 1,24 milhão para 2,05 milhões aluguéis. Todo mês de 2012 superou o mesmo mês de 2011.</span></li>
-      <li><span class="ind-rotulo">Hora mais cheia, dia útil (2012)</span><span class="ind-valor">886<small>no p90</small></span><span class="ind-contexto">Às 17h a média foi 656; em 1 de cada 10 dias passou de 886.</span></li>
-      <li><span class="ind-rotulo">Erro da previsão do dia</span><span class="ind-valor">16,8<small>%</small></span><span class="ind-contexto">Modelo com o tempo do dia. Repetir a semana anterior erra 17,3%; o modelo sem o tempo, 28,9%.</span></li>
+      <li><span class="ind-rotulo">Hora mais cheia, dia útil (2012)</span><span class="ind-valor">886<small>no p90</small></span><span class="ind-contexto">Às 17h a média foi 656; em 1 de cada 10 dias passou de 886 (intervalo de 95%: 867 a 900).</span></li>
+      <li><span class="ind-rotulo">Erro da previsão do dia</span><span class="ind-valor">16,8<small>%</small></span><span class="ind-contexto">Modelo com o tempo do dia (intervalo de 95%: 13,2% a 21,7%). Repetir a semana anterior erra 17,3%; o modelo sem o tempo, 28,9%.</span></li>
       <li><span class="ind-rotulo">Chuva fraca</span><span class="ind-valor">−42,4<small>%</small></span><span class="ind-contexto">Demanda contra o normal da mesma hora. Chuva ou neve fraca em 8,2% das horas.</span></li>
     </ul>
   </section>
@@ -363,8 +361,8 @@ details.ver-tabela summary:hover { text-decoration: underline; }
       <p class="painel-titulo so-com-js" id="curva-titulo"></p>
       <div class="grafico so-com-js" id="graf-curva" role="img" aria-describedby="curva-resumo"></div>
       <div class="legenda-media so-com-js">
-        <span><i style="background: var(--cobalto)"></i>registrados (assinantes)</span>
-        <span><i style="background: var(--laranja)"></i>casuais (avulsos)</span>
+        <span><i style="background: var(--petroleo)"></i>registrados (assinantes)</span>
+        <span><i style="background: var(--ocre)"></i>casuais (avulsos)</span>
         <span><i class="tracejado" style="border-color: var(--tinta)"></i><span id="leg-outro">fim de semana e feriado (total)</span></span>
       </div>
       <p class="resumo so-com-js" id="curva-resumo" aria-live="polite"></p>
@@ -380,11 +378,11 @@ details.ver-tabela summary:hover { text-decoration: underline; }
       <p class="apoio">Média de 607 casuais por dia útil contra 1.371 no fim de semana ou feriado.</p>
     </div>
     <div class="painel">
-      <p class="painel-titulo so-com-js">Média de aluguéis por dia<span>Parte azul: registrados. Parte laranja: casuais. Passe o mouse ou toque para ver os números.</span></p>
+      <p class="painel-titulo so-com-js">Média de aluguéis por dia<span>Parte petróleo: registrados. Parte ocre: casuais. Passe o mouse ou toque para ver os números.</span></p>
       <ul class="barras largas so-com-js" id="graf-usuarios"></ul>
       <div class="legenda-media so-com-js">
-        <span><i style="background: var(--cobalto)"></i>registrados</span>
-        <span><i style="background: var(--laranja)"></i>casuais</span>
+        <span><i style="background: var(--petroleo)"></i>registrados</span>
+        <span><i style="background: var(--ocre)"></i>casuais</span>
       </div>
       <img class="reserva-img" src="graficos/usuarios_por_tipo_de_dia.png" alt="Média de aluguéis por dia por tipo de usuário" loading="lazy">
     </div>
@@ -424,7 +422,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
       <div class="grafico so-com-js" id="graf-mensal" role="img" aria-label="Aluguéis por mês em 2011 e 2012"></div>
       <div class="legenda-media so-com-js">
         <span><i style="background: var(--abaixo)"></i>2011</span>
-        <span><i style="background: var(--cobalto)"></i>2012</span>
+        <span><i style="background: var(--petroleo)"></i>2012</span>
       </div>
       <img class="reserva-img" src="graficos/crescimento_mensal.png" alt="Aluguéis por mês em 2011 e 2012" loading="lazy">
     </div>
@@ -434,13 +432,13 @@ details.ver-tabela summary:hover { text-decoration: underline; }
     <div class="secao-cabeca">
       <span class="num">Pergunta 5</span>
       <h2 id="s5">Dá para prever a demanda de amanhã?</h2>
-      <p class="resposta">Repetir a semana anterior já erra só <strong>17,3%</strong> no total do dia. A regressão só fica à frente quando sabe o tempo do dia: <strong>16,8%</strong> no dia e 22,8% hora a hora, contra 24,8% da semana anterior. Sem o tempo, ela erra 28,9% no dia.</p>
-      <p class="apoio">Treino com 2011 e o 1º semestre de 2012; teste no 2º semestre de 2012, que o modelo nunca viu. A regressão linear usa hora, tipo de dia, dia da semana, clima, temperatura, umidade e tendência. As duas versões previram demanda acima da real (soma do teste: +14,2% com o tempo e +26,9% sem ele), porque a tendência supõe que o crescimento de 2011 continua. A semana anterior ficou em +2,9%.</p>
+      <p class="resposta">Repetir a semana anterior erra <strong>17,3%</strong> no total do dia. A regressão com o tempo do dia erra <strong>16,8%</strong>, uma vantagem de 0,4 ponto que o teste não distingue de zero (p = 0,85). Sem o tempo, ela erra 28,9% no dia, 11,6 pontos a mais (p &lt; 0,01).</p>
+      <p class="apoio">Treino com 2011 e o 1º semestre de 2012; teste no 2º semestre de 2012, que o modelo nunca viu. A regressão linear usa hora, tipo de dia, dia da semana, clima, temperatura, umidade e tendência. As duas versões previram demanda acima da real (soma do teste: +14,2% com o tempo e +26,9% sem ele), o que combina com uma tendência que supõe o crescimento de 2011 continuando. A semana anterior ficou em +2,9%. Intervalos: bootstrap de 27 semanas inteiras do teste (10.000 sorteios).</p>
     </div>
     <div class="painel">
       <ul class="cartoes" id="cartoes-erro" aria-label="Erro no período de teste">
-        <li class="destaque"><span class="c-rotulo">Modelo com o tempo, por dia</span><span class="c-valor">1.010</span><span class="c-geral">aluguéis (WAPE 16,8%)</span></li>
-        <li><span class="c-rotulo">Linha de base, por dia</span><span class="c-valor">1.036</span><span class="c-geral">aluguéis (WAPE 17,3%)</span></li>
+        <li class="destaque"><span class="c-rotulo">Modelo com o tempo, por dia</span><span class="c-valor">1.010</span><span class="c-geral">aluguéis (WAPE 16,8%, IC 95% 13,2% a 21,7%)</span></li>
+        <li><span class="c-rotulo">Linha de base, por dia</span><span class="c-valor">1.036</span><span class="c-geral">aluguéis (WAPE 17,3%, IC 95% 13,3% a 22,6%)</span></li>
         <li class="destaque"><span class="c-rotulo">Modelo com o tempo, por hora</span><span class="c-valor">58,2</span><span class="c-geral">bicicletas (WAPE 22,8%)</span></li>
         <li><span class="c-rotulo">Linha de base, por hora</span><span class="c-valor">63,2</span><span class="c-geral">bicicletas (WAPE 24,8%)</span></li>
       </ul>
@@ -459,8 +457,8 @@ details.ver-tabela summary:hover { text-decoration: underline; }
       <div class="grafico so-com-js" id="graf-prev" role="img" aria-describedby="prev-resumo"></div>
       <div class="legenda-media so-com-js">
         <span><i class="linha-leg" style="border-color: var(--tinta)"></i>real</span>
-        <span><i class="linha-leg" style="border-color: var(--cobalto)"></i>modelo com o tempo do dia</span>
-        <span><i class="tracejado" style="border-color: var(--laranja)"></i>linha de base (semana anterior)</span>
+        <span><i class="linha-leg" style="border-color: var(--petroleo)"></i>modelo com o tempo do dia</span>
+        <span><i class="tracejado" style="border-color: var(--ocre)"></i>linha de base (semana anterior)</span>
       </div>
       <p class="resumo so-com-js" id="prev-resumo" aria-live="polite"></p>
       <img class="reserva-img" src="graficos/real_x_previsto.png" alt="Aluguéis por dia no período de teste: real, modelos e linha de base" loading="lazy">
@@ -489,7 +487,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
     <div class="secao-cabeca">
       <span class="num">Pergunta 6</span>
       <h2 id="s6">Em que horas é preciso repor bicicletas?</h2>
-      <p class="resposta">Em 2012, nas horas de pico: <strong>8h, 17h e 18h</strong> em dia útil e <strong>12h, 13h e 14h</strong> no fim de semana. Às 17h de dia útil, planejar para 886 aluguéis cobre 9 de cada 10 dias.</p>
+      <p class="resposta">Em 2012, nas horas de pico: <strong>8h, 17h e 18h</strong> em dia útil e <strong>12h, 13h e 14h</strong> no fim de semana. Às 17h de dia útil, planejar para 886 aluguéis cobriu 9 de cada 10 dias (intervalo de 95% do p90: 867 a 900, em 249 dias úteis).</p>
       <p class="apoio">O p90 é o número que só 1 em cada 10 dias passa. Planejar só pela média deixa sem cobertura os dias que ficam acima dela.</p>
     </div>
     <div class="painel">
@@ -514,7 +512,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
           <tbody></tbody>
         </table>
       </div>
-      <p class="nota-tabela so-com-js">Aluguéis iniciados por hora em 2012. A faixa amarela marca hora de pico (média de 2 vezes a média das horas daquele tipo de dia ou mais). O traço na barra da média marca o p90.</p>
+      <p class="nota-tabela so-com-js">Aluguéis iniciados por hora em 2012. A faixa vermelha marca hora de pico (média de 2 vezes a média das horas daquele tipo de dia ou mais). O traço na barra da média marca o p90.</p>
       <noscript><p class="nota-tabela">Horas de pico em 2012: 8h, 17h e 18h (dia útil) e 12h, 13h e 14h (fim de semana e feriado). Às 17h de dia útil: média 656, p90 886, máximo 976.</p></noscript>
     </div>
   </section>
@@ -531,7 +529,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
         <div><dt>Licença</dt><dd>Creative Commons Atribuição 4.0 (CC BY 4.0), conforme a <a href="https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset">página do conjunto na UCI</a>.</dd></div>
         <div><dt>Período</dt><dd>jan/2011 a dez/2012: 17.379 horas com registro em 731 dias. Faltam 165 horas no relógio, parte delas em dia de tempestade, como 29/10/2012 (furacão Sandy).</dd></div>
         <div><dt>Previsão</dt><dd>Linha de base: a mesma hora 7 dias antes, em SQL. Modelo: regressão linear (mínimos quadrados, numpy) em duas versões, com o tempo observado do dia e sem ele (no lugar do tempo, a média do mesmo mês e hora no treino). A forma (demanda direta ou logaritmo) foi escolhida numa validação no 1º semestre de 2012, antes de olhar o teste: na versão com o tempo, WAPE de 18,7% em log contra 32,3% na demanda direta.</dd></div>
-        <div><dt>Cuidados</dt><dd>A versão com o tempo usa o clima que de fato aconteceu; na vida real seria a previsão do tempo, então o erro dela tende a ser um pouco maior. A base conta aluguéis iniciados por hora, não bicicletas paradas em cada estação. A temperatura vem dividida por 41 na base e foi convertida para °C. Os números mostram associação, não causa.</dd></div>
+        <div><dt>Limites</dt><dd>A versão com o tempo usa o clima que de fato aconteceu; na vida real seria a previsão do tempo, então o erro dela tende a ser um pouco maior. A base conta aluguéis iniciados por hora, não bicicletas paradas em cada estação. A temperatura vem dividida por 41 na base e foi convertida para °C. Chuva e menos aluguéis andam juntos; a base sozinha não separa o efeito do clima de outras coisas que mudaram no mesmo dia.</dd></div>
       </dl>
       <div class="acoes">
         <a class="botao botao-principal" href="https://github.com/CarvalhoO3/previsao-demanda-bicicletas">Ver o código no GitHub</a>
@@ -556,7 +554,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
   var D = JSON.parse(document.getElementById("dados").textContent);
   var calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var SVGNS = "http://www.w3.org/2000/svg";
-  var COR = { cobalto: "#2B45D8", laranja: "#D9822B", tinta: "#18202D", cinza: "#9AA3B2", folha: "#F7F8F5" };
+  var COR = { petroleo: "#0E6B6B", ocre: "#C7861A", tinta: "#1C2B26", cinza: "#A3ABA4", folha: "#FBF9F4" };
   var TIPO = { "1": "dia útil", "0": "fim de semana e feriado" };
   var ESTACAO = { todas: "ano inteiro", "1": "primavera", "2": "verão", "3": "outono", "4": "inverno" };
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -717,7 +715,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
         var li = el("li", "celula" + (pico && pico.pico ? " pico" : ""));
         li.tabIndex = 0;
         var forca = Math.pow(c.media_total / max, 0.8);
-        li.style.background = "color-mix(in srgb, var(--cobalto) " + Math.round(6 + 94 * forca) + "%, var(--folha))";
+        li.style.background = "color-mix(in srgb, var(--petroleo) " + Math.round(6 + 94 * forca) + "%, var(--folha))";
         if (!calmo) li.style.animationDelay = (c.hora * 25) + "ms";
         var linhas = [c.hora + "h, " + TIPO[u], "Média: " + num(c.media_total, 0) + " aluguéis", "p90: " + num(c.p90_total) + " · " + pct(c.pct_do_dia) + " do dia"];
         if (pico && pico.pico) linhas.push("Hora de pico em 2012");
@@ -747,8 +745,8 @@ details.ver-tabela summary:hover { text-decoration: underline; }
       alvo: document.getElementById("graf-curva"),
       rotulos: c.map(function (r) { return r.hora; }),
       series: [
-        { nome: "registrados", cor: COR.cobalto, tipo: "area", valores: reg },
-        { nome: "casuais", cor: COR.laranja, tipo: "area", valores: tot, base: reg, real: c.map(function (r) { return r.media_casuais; }) },
+        { nome: "registrados", cor: COR.petroleo, tipo: "area", valores: reg },
+        { nome: "casuais", cor: COR.ocre, tipo: "area", valores: tot, base: reg, real: c.map(function (r) { return r.media_casuais; }) },
         { nome: TIPO[estCurva.tipo === "1" ? "0" : "1"] + " (total)", cor: COR.tinta, tracejado: true, valores: outro.map(function (r) { return r.media_total; }) }
       ],
       formatoY: function (v) { return num(v, 0); },
@@ -776,10 +774,10 @@ details.ver-tabela summary:hover { text-decoration: underline; }
       linha.appendChild(el("span", "barra-nome", nome + " (" + num(u.dias) + " dias)"));
       var trilho = el("span", "barra-trilho");
       var a = el("span", "barra-cheia parte"); a.style.width = (100 * u.media_dia_registrados / max) + "%";
-      var b = el("span", "barra-cheia parte laranja"); b.style.width = (100 * u.media_dia_casuais / max) + "%";
+      var b = el("span", "barra-cheia parte ocre"); b.style.width = (100 * u.media_dia_casuais / max) + "%";
       trilho.appendChild(a); trilho.appendChild(b); linha.appendChild(trilho);
       linha.appendChild(el("span", "barra-valor", num(u.media_dia_total)));
-      var linhas = [nome, { cor: COR.cobalto, texto: "registrados: " + num(u.media_dia_registrados) + " por dia" }, { cor: COR.laranja, texto: "casuais: " + num(u.media_dia_casuais) + " por dia (" + pct(u.pct_casuais) + ")" }];
+      var linhas = [nome, { cor: COR.petroleo, texto: "registrados: " + num(u.media_dia_registrados) + " por dia" }, { cor: COR.ocre, texto: "casuais: " + num(u.media_dia_casuais) + " por dia (" + pct(u.pct_casuais) + ")" }];
       linha.appendChild(el("span", "so-leitor", ". Registrados " + num(u.media_dia_registrados) + ", casuais " + num(u.media_dia_casuais) + ", " + pct(u.pct_casuais) + " casuais"));
       ligarDica(linha, linhas);
       li.appendChild(linha); lista.appendChild(li);
@@ -839,7 +837,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
         ligarDica(linha, linhas);
         li.appendChild(linha); ul.appendChild(li);
       });
-      itemLeg("background: var(--cobalto)", "acima do normal");
+      itemLeg("background: var(--petroleo)", "acima do normal");
       itemLeg("background: var(--abaixo)", "abaixo do normal");
       itemLeg("border-color: var(--tinta)", "normal da hora (100)", "tracejado");
     } else {
@@ -848,12 +846,12 @@ details.ver-tabela summary:hover { text-decoration: underline; }
       colunasSVG(alvo, D.temperatura.map(function (t) {
         return {
           rotulo: t.faixa_de + "-" + t.faixa_ate,
-          grupos: [{ valor: t.media_dia_total, cor: t.media_dia_total === maiorT ? COR.cobalto : COR.cinza }],
+          grupos: [{ valor: t.media_dia_total, cor: t.media_dia_total === maiorT ? COR.petroleo : COR.cinza }],
           texto: alvo.clientWidth > 420 ? num(t.media_dia_total) : null,
           dica: [t.faixa_de + " a " + t.faixa_ate + " °C", num(t.dias) + (t.dias === 1 ? " dia" : " dias"), "Média de " + num(t.media_dia_total) + " aluguéis por dia", "Casuais: " + num(t.media_dia_casuais) + " por dia"].concat(t.dias < 10 ? ["Poucos dias: número instável"] : [])
         };
       }), null, "Aluguéis por dia por faixa de temperatura");
-      itemLeg("background: var(--cobalto)", "faixa com a maior média");
+      itemLeg("background: var(--petroleo)", "faixa com a maior média");
       itemLeg("background: var(--abaixo)", "demais faixas");
     }
   }
@@ -868,9 +866,9 @@ details.ver-tabela summary:hover { text-decoration: underline; }
       var a = por[i + 1][2011], b = por[i + 1][2012];
       return {
         rotulo: nome,
-        grupos: [{ valor: a.alugueis, cor: COR.cinza }, { valor: b.alugueis, cor: COR.cobalto }],
+        grupos: [{ valor: a.alugueis, cor: COR.cinza }, { valor: b.alugueis, cor: COR.petroleo }],
         texto: alvo.clientWidth > 560 ? "+" + num(b.variacao_pct, 0) + "%" : null,
-        dica: [nome, { cor: COR.cinza, texto: "2011: " + num(a.alugueis) }, { cor: COR.cobalto, texto: "2012: " + num(b.alugueis) }, "Variação: +" + pct(b.variacao_pct)]
+        dica: [nome, { cor: COR.cinza, texto: "2011: " + num(a.alugueis) }, { cor: COR.petroleo, texto: "2012: " + num(b.alugueis) }, "Variação: +" + pct(b.variacao_pct)]
       };
     }), null, "Aluguéis por mês");
     alvo.querySelectorAll("g[aria-label]").forEach(function (g, i) {
@@ -923,8 +921,8 @@ details.ver-tabela summary:hover { text-decoration: underline; }
     graficoLinhas({
       alvo: alvo, rotulos: rotulos,
       series: [
-        { nome: "linha de base", cor: COR.laranja, tracejado: true, valores: base, largura: 1.6 },
-        { nome: "modelo com o tempo", cor: COR.cobalto, valores: mod },
+        { nome: "linha de base", cor: COR.ocre, tracejado: true, valores: base, largura: 1.6 },
+        { nome: "modelo com o tempo", cor: COR.petroleo, valores: mod },
         { nome: "real", cor: COR.tinta, valores: real }
       ],
       formatoY: function (v) { return num(v, 0); },

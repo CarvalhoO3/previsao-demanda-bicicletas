@@ -2,7 +2,9 @@
 
 # Bicicletas de Washington: caderno de uma previsão hora a hora
 
-Às 17h de dia útil, a média de 2012 foi de 656 aluguéis no sistema inteiro, mas em 1 de cada 10 dias a demanda passou de **886**. Planejar pela média esconde justamente esses dias de pico. Na outra pergunta deste caderno, prever o total de amanhã, a regra mais simples (repetir a semana anterior) errou **17,3%**; a minha regressão só passou dela com o tempo do dia em mãos (**16,8%**) e, sem ele, errou **28,9%**.
+A pergunta de operação: quantos aluguéis esperar na hora mais cheia, e dá para prever o total de amanhã melhor do que repetindo a semana passada?
+
+Às 17h de dia útil, a média de 2012 foi de 656 aluguéis no sistema inteiro, mas em 1 de cada 10 dias a demanda passou de **886** (intervalo de 95%: 867 a 900). Planejar pela média esconde justamente esses dias de pico. Na previsão do dia seguinte, a regra mais simples (repetir a semana anterior) errou **17,3%** e a minha regressão, com o tempo do dia em mãos, **16,8%**. A diferença de 0,4 ponto tem intervalo de 95% de -3,9 a 4,9 e p = 0,85: é um empate. Sem o tempo do dia, a regressão errou **28,9%**, e essa derrota é clara (p < 0,01).
 
 Este README segue a ordem em que fui respondendo as perguntas. O resultado de cada etapa está no [painel interativo](https://carvalhoo3.github.io/previsao-demanda-bicicletas/painel.html), onde dá para trocar dia útil por fim de semana, escolher a estação do ano e comparar real x previsto numa semana do teste.
 
@@ -69,7 +71,21 @@ Rodei duas versões. Uma recebe o tempo que de fato aconteceu (o melhor caso, co
 | Erro médio por dia (MAE) | 1.036 aluguéis | 1.010 aluguéis | 1.734 aluguéis |
 | WAPE por dia (previsão de amanhã) | 17,3% | 16,8% | 28,9% |
 
-A versão sem o tempo errou mais que a regra de uma linha, por hora e por dia. O motivo aparece na soma das previsões: ela ficou 26,9% acima da demanda real, contra 14,2% na versão com o tempo e 2,9% na semana anterior. A tendência aprendida no ano em que a demanda cresceu 64,9% supôs que o ritmo continuaria. Com o tempo do dia, a regressão erra 7,9% menos que a semana anterior por hora e 2,5% menos no total do dia: ganha, mas por pouco. Foram comparadas 4.337 horas e 184 dias; uma hora sem registro 7 dias antes sai de todas as colunas, para a disputa ser justa.
+A versão sem o tempo errou mais que a regra de uma linha, por hora e por dia. A soma das previsões dá uma pista: ela ficou 26,9% acima da demanda real, contra 14,2% na versão com o tempo e 2,9% na semana anterior. Minha leitura é que a tendência aprendida no ano em que a demanda cresceu 64,9% supôs que o ritmo continuaria; não testei isso separadamente. Com o tempo do dia, a regressão erra 7,9% menos que a semana anterior por hora e 2,5% menos no total do dia. Foram comparadas 4.337 horas e 184 dias; uma hora sem registro 7 dias antes sai de todas as colunas, para a disputa ser justa.
+
+## Ganhou ou empatou?
+
+Seis meses de teste são poucos para separar 16,8% de 17,3%. Para medir isso, sorteei com reposição as 27 semanas do teste, 10.000 vezes, e recalculei o WAPE de cada método a cada sorteio (bootstrap). Sorteei semanas inteiras e não dias soltos porque dias vizinhos erram parecido: uma semana chuvosa derruba vários dias seguidos. O teste de hipótese troca ao acaso o sinal da diferença de erro de cada semana; se os dois métodos fossem igualmente bons, qualquer sinal seria tão provável quanto o observado.
+
+| WAPE por dia no teste | Valor | Intervalo de 95% |
+|---|---:|---:|
+| Semana anterior | 17,3% | 13,3% a 22,6% |
+| Regressão com o tempo | 16,8% | 13,2% a 21,7% |
+| Regressão sem o tempo | 28,9% | 22,5% a 37,5% |
+| Semana anterior menos regressão com o tempo | 0,4 ponto | -3,9 a 4,9 (p = 0,85) |
+| Regressão sem o tempo menos semana anterior | 11,6 pontos | 5,9 a 17,7 (p < 0,01) |
+
+A conclusão honesta: com o tempo do dia, a regressão empata com a regra de uma linha; sem ele, perde. O mesmo bootstrap, aplicado aos 249 dias úteis de 2012, dá o intervalo do p90 das 17h (867 a 900). Tudo está em [`resultados/10_incerteza.csv`](resultados/10_incerteza.csv).
 
 ![Real x previsto no período de teste](graficos/real_x_previsto.png)
 
@@ -79,6 +95,20 @@ A versão sem o tempo errou mais que a regra de uma linha, por hora e por dia. O
 2. Reposição antes de cada pico. Em dia útil, estações cheias antes das 8h e antes das 17h; no fim de semana, como a curva é um morro só, a reposição vai até o fim da manhã.
 3. A semana anterior como previsão padrão, ajustada pela previsão do tempo. Dia de chuva fraca pede menos reposição e é bom para puxar manutenção.
 4. Revisar o ritmo de crescimento com dado novo antes de confiar na tendência da regressão.
+
+## Escolhas que fiz e o que deu errado
+
+- Comecei medindo o erro pelo MAPE e desisti: nas horas de madrugada, com 1 ou 2 aluguéis, qualquer erro vira centenas de por cento. Troquei pelo WAPE, que pesa cada hora pelo volume.
+- Montei a linha de base antes do modelo, em SQL, para ter uma régua. Foi ela que mostrou que a regressão sem o tempo do dia não servia.
+- A primeira forma que tentei, a demanda direta, perdeu na validação (32,3% de WAPE contra 18,7% no log com Duan). Escolhi a forma antes de abrir o teste para não ajustar o modelo ao resultado.
+- Deixei as 165 horas que faltam fora das médias em vez de preencher com estimativa; preencher criaria aluguéis que não aconteceram.
+- Nos intervalos, sorteei semanas e não dias, porque sortear dias soltos fingiria mais informação do que seis meses têm.
+
+## O que eu faria a seguir
+
+- Trocar o tempo observado pela previsão do tempo da véspera, para medir o erro que a operação teria de fato.
+- Testar uma tendência que desacelera, ou recalcular o modelo todo mês, já que a tendência fixa foi o ponto fraco da versão sem o tempo.
+- Repetir a análise com os dados abertos de viagens da própria Capital Bikeshare, que trazem estação de origem e destino, para chegar à reposição por estação.
 
 ## O que este caderno ainda não responde
 
@@ -105,6 +135,6 @@ mkdir dados
 curl.exe -L -o dados\bike_sharing.zip "https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip"
 ```
 
-Em poucos segundos saem as 10 consultas de [`sql/`](sql/) em CSV na pasta `resultados/`, os números do texto em `resultados/numeros.json` e `resultados/conclusoes.md`, os coeficientes em `resultados/coeficientes_modelo.csv`, a previsão hora a hora do teste em `resultados/previsao_teste.csv`, os gráficos em [`graficos/`](graficos/) e o `painel.html`, montado a partir de `painel_modelo.html`. Se o `-I` der "No module named pandas", rode sem ele ou num ambiente virtual.
+Em poucos segundos saem as 10 consultas de [`sql/`](sql/) em CSV na pasta `resultados/`, os intervalos em `resultados/10_incerteza.csv` (semente fixa, então os números se repetem), os coeficientes, a previsão hora a hora do teste, os gráficos em [`graficos/`](graficos/) e o `painel.html`, montado a partir de `painel_modelo.html`. Depois, `python -I conferir_numeros.py` confere se cada número deste README e do painel existe nos arquivos de `resultados/`.
 
-Feito com SQL (SQLite, CTE e funções de janela), Python (pandas, numpy, matplotlib), HTML, CSS e JavaScript.
+Feito com SQL (SQLite, CTE e funções de janela), Python (pandas, numpy, matplotlib), HTML, CSS e JavaScript. O código está sob a [licença MIT](LICENSE); os dados seguem a CC BY 4.0 dos autores.

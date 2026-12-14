@@ -55,11 +55,11 @@ CLIMAS = {1: "Limpo ou poucas nuvens", 2: "Neblina ou nublado",
 TIPO_DIA = {1: "dia útil", 0: "fim de semana ou feriado"}
 MESES = "jan fev mar abr mai jun jul ago set out nov dez".split()
 
-TINTA = "#18202D"
-COBALTO = "#2B45D8"
-LARANJA = "#D9822B"
-CINZA = "#9AA3B2"
-GRADE = "#E1E5DE"
+TINTA = "#1C2B26"
+PETROLEO = "#0E6B6B"
+OCRE = "#C7861A"
+CINZA = "#A3ABA4"
+GRADE = "#E6E0D3"
 
 plt.rcParams.update({
     "font.size": 11,
@@ -303,6 +303,70 @@ def modelar(horas, base):
     return prev, info
 
 
+# ---------- 2b. incerteza ----------
+
+SEMENTE = 2012
+REPETICOES = 10_000
+
+
+def p90_posicao(valores):
+    """Mesma regra do SQL: valor na posição ceil(0,9 * n) da lista ordenada."""
+    v = np.sort(valores)
+    return v[(9 * len(v) + 9) // 10 - 1]
+
+
+def incerteza(prev, horas, ano_pico, hora_pico):
+    """Intervalos de 95% por bootstrap e um teste para a comparação dos modelos.
+    - Dias seguidos têm erros parecidos (uma semana chuvosa puxa vários dias), então o
+      bootstrap sorteia semanas inteiras do teste, e não dias soltos.
+    - Teste: troca de sinal por semana (permutação). Se os dois métodos fossem igualmente
+      bons, a diferença de erro de cada semana teria a mesma chance de ser + ou -.
+    - p90 da hora de pico: bootstrap dos dias úteis do ano mais recente."""
+    rng = np.random.default_rng(SEMENTE)
+    comp = prev[prev[["linha_de_base", "modelo", "modelo_tempo"]].notna().all(axis=1)]
+    d = comp.groupby("data")[["real", "linha_de_base", "modelo", "modelo_tempo"]].sum().reset_index()
+    d["semana"] = (pd.to_datetime(d["data"]) - pd.to_datetime(d["data"].min())).dt.days // 7
+    semanas = d["semana"].unique()
+    real = d.groupby("semana")["real"].sum().reindex(semanas).values
+    erro = {c: (d["real"] - d[c]).abs().groupby(d["semana"]).sum().reindex(semanas).values
+            for c in ("linha_de_base", "modelo_tempo", "modelo")}
+    sorteio = rng.integers(0, len(semanas), size=(REPETICOES, len(semanas)))
+    soma_real = real[sorteio].sum(axis=1)
+    boot = {c: 100 * e[sorteio].sum(axis=1) / soma_real for c, e in erro.items()}
+    sinais = rng.choice([-1, 1], size=(REPETICOES, len(semanas)))
+
+    def p_valor(dif):
+        return float((np.abs(sinais @ dif) >= abs(dif.sum()) - 1e-9).mean())
+
+    pontual = {c: 100 * e.sum() / real.sum() for c, e in erro.items()}
+    linhas = []
+    for c, nome in (("linha_de_base", "semana anterior"), ("modelo_tempo", "regressão com o tempo"),
+                    ("modelo", "regressão sem o tempo")):
+        lo, hi = np.percentile(boot[c], [2.5, 97.5])
+        linhas.append({"medida": f"WAPE por dia: {nome}", "valor": pontual[c],
+                       "ic95_de": lo, "ic95_ate": hi, "p_valor": np.nan})
+    for a, b, nome in (("linha_de_base", "modelo_tempo", "semana anterior menos regressão com o tempo"),
+                       ("modelo", "linha_de_base", "regressão sem o tempo menos semana anterior")):
+        lo, hi = np.percentile(boot[a] - boot[b], [2.5, 97.5])
+        linhas.append({"medida": f"diferença de WAPE por dia (pontos): {nome}",
+                       "valor": pontual[a] - pontual[b], "ic95_de": lo, "ic95_ate": hi,
+                       "p_valor": p_valor(erro[a] - erro[b])})
+
+    pico = horas[(horas["ano"] == ano_pico) & (horas["dia_util"] == 1) & (horas["hora"] == hora_pico)]
+    v = pico["total"].values
+    amostras = v[rng.integers(0, len(v), size=(REPETICOES, len(v)))]
+    p90s = np.sort(amostras, axis=1)[:, (9 * len(v) + 9) // 10 - 1]
+    lo, hi = np.percentile(p90s, [2.5, 97.5])
+    linhas.append({"medida": f"p90 dos aluguéis às {hora_pico}h de dia útil em {ano_pico}",
+                   "valor": float(p90_posicao(v)), "ic95_de": lo, "ic95_ate": hi, "p_valor": np.nan})
+
+    tabela = pd.DataFrame(linhas)
+    tabela["semanas_ou_dias"] = [len(semanas)] * 5 + [len(v)]
+    tabela.round(4).to_csv(RESULTADOS / "10_incerteza.csv", index=False, encoding="utf-8-sig")
+    print(f"\nIncerteza ({REPETICOES} sorteios, semente {SEMENTE})\n{tabela.round(3).to_string(index=False)}")
+    return tabela
+
+
 # ---------- 3. gráficos ----------
 
 def salvar(fig, nome):
@@ -321,9 +385,9 @@ def grafico_curva(curva, periodo):
     fig, eixos = plt.subplots(1, 2, figsize=(12, 4.4), sharey=True)
     for ax, util in zip(eixos, (1, 0)):
         c = curva[curva["dia_util"] == util]
-        ax.fill_between(c["hora"], 0, c["media_registrados"], color=COBALTO, alpha=0.9,
+        ax.fill_between(c["hora"], 0, c["media_registrados"], color=PETROLEO, alpha=0.9,
                         label="registrados")
-        ax.fill_between(c["hora"], c["media_registrados"], c["media_total"], color=LARANJA,
+        ax.fill_between(c["hora"], c["media_registrados"], c["media_total"], color=OCRE,
                         alpha=0.9, label="casuais")
         ax.plot(c["hora"], c["p90_total"], color=TINTA, linewidth=1.2, linestyle=(0, (3, 3)),
                 label="p90 (1 em cada 10 dias passou disso)")
@@ -342,8 +406,8 @@ def grafico_curva(curva, periodo):
 def grafico_usuarios(usu):
     fig, ax = plt.subplots(figsize=(9, 3))
     y = range(len(usu))
-    ax.barh(y, usu["media_dia_registrados"], color=COBALTO, height=0.55, label="registrados")
-    ax.barh(y, usu["media_dia_casuais"], left=usu["media_dia_registrados"], color=LARANJA,
+    ax.barh(y, usu["media_dia_registrados"], color=PETROLEO, height=0.55, label="registrados")
+    ax.barh(y, usu["media_dia_casuais"], left=usu["media_dia_registrados"], color=OCRE,
             height=0.55, label="casuais")
     for i, r in enumerate(usu.itertuples()):
         ax.text(r.media_dia_total, i, f"  {inteiro(r.media_dia_total)} por dia, "
@@ -363,7 +427,7 @@ def grafico_usuarios(usu):
 def grafico_clima_temp(clima, temp):
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.2), gridspec_kw={"width_ratios": [1, 1.3]})
     nomes = [CLIMAS[c].replace(" ou ", "\nou ") for c in clima["clima"]]
-    cores = [COBALTO if v >= 100 else CINZA for v in clima["indice_vs_normal"]]
+    cores = [PETROLEO if v >= 100 else CINZA for v in clima["indice_vs_normal"]]
     topo1 = max(clima["indice_vs_normal"].max(), 100)
     a1.bar(range(len(clima)), clima["indice_vs_normal"], color=cores, width=0.6)
     for x, (v, h) in enumerate(zip(clima["indice_vs_normal"], clima["horas"])):
@@ -377,7 +441,7 @@ def grafico_clima_temp(clima, temp):
     a1.set_title("Demanda contra o normal da mesma hora\n(100 = normal)", fontsize=11.5)
     rot = [f"{a}-{b}" for a, b in zip(temp["faixa_de"], temp["faixa_ate"])]
     topo2 = temp["media_dia_total"].max()
-    a2.bar(range(len(temp)), temp["media_dia_total"], color=COBALTO, width=0.65)
+    a2.bar(range(len(temp)), temp["media_dia_total"], color=PETROLEO, width=0.65)
     for x, (v, d) in enumerate(zip(temp["media_dia_total"], temp["dias"])):
         a2.text(x, v + topo2 * 0.01, f"{inteiro(v)}\n{d} {'dia' if d == 1 else 'dias'}",
                 ha="center", fontsize=8.5)
@@ -396,7 +460,7 @@ def grafico_crescimento(mensal, ano_a, ano_b):
     b = mensal[mensal["ano"] == ano_b].set_index("mes")
     x = np.arange(12)
     ax.bar(x - 0.2, a.values, width=0.38, color=CINZA, label=str(ano_a))
-    ax.bar(x + 0.2, b["alugueis"].reindex(range(1, 13)).values, width=0.38, color=COBALTO, label=str(ano_b))
+    ax.bar(x + 0.2, b["alugueis"].reindex(range(1, 13)).values, width=0.38, color=PETROLEO, label=str(ano_b))
     topo = mensal["alugueis"].max()
     for mes, linha in b.iterrows():
         v = linha["variacao_pct"]
@@ -416,11 +480,11 @@ def grafico_crescimento(mensal, ano_a, ano_b):
 
 def desenhar_previsao(ax, diario, fino=False):
     datas = pd.to_datetime(diario["data"])
-    ax.plot(datas, diario["linha_de_base"], color=LARANJA, linewidth=1.1 if fino else 1.3,
+    ax.plot(datas, diario["linha_de_base"], color=OCRE, linewidth=1.1 if fino else 1.3,
             linestyle=(0, (4, 2)), label="semana anterior" if fino else "linha de base (mesmo dia da semana anterior)")
     ax.plot(datas, diario["modelo"], color=CINZA, linewidth=1.1 if fino else 1.3,
             label="modelo sem o tempo")
-    ax.plot(datas, diario["modelo_tempo"], color=COBALTO, linewidth=1.5 if fino else 1.8,
+    ax.plot(datas, diario["modelo_tempo"], color=PETROLEO, linewidth=1.5 if fino else 1.8,
             label="modelo com o tempo")
     ax.plot(datas, diario["real"], color=TINTA, linewidth=1.4 if fino else 1.6, label="real")
     ax.grid(axis="y", color=GRADE)
@@ -440,23 +504,23 @@ def grafico_previsao(diario, rotulo_teste):
 
 def imagem_linkedin(diario, t):
     """Imagem 1080 x 1350 para o post: o número principal e o gráfico que prova."""
-    fig = plt.figure(figsize=(7.2, 9), dpi=150, facecolor="#ECEEE9")
+    fig = plt.figure(figsize=(7.2, 9), dpi=150, facecolor="#F3EFE6")
     fig.text(0.07, 0.935, "Previsão da demanda de bicicletas compartilhadas", fontsize=13,
              fontweight="bold", color=TINTA)
     fig.text(0.07, 0.908, f"Washington, Capital Bikeshare · teste: {t['teste_rotulo']}",
-             fontsize=10, color="#475163")
-    fig.text(0.07, 0.785, f"{t['d_wape_base']}%", fontsize=72, fontweight="bold", color=COBALTO)
+             fontsize=10, color="#4C5A54")
+    fig.text(0.07, 0.785, f"{t['d_wape_base']}%", fontsize=72, fontweight="bold", color=PETROLEO)
     fig.text(0.07, 0.74, "de erro ao repetir a semana anterior no total do dia", fontsize=14, color=TINTA)
     fig.text(0.07, 0.71, f"A regressão com o tempo do dia erra {t['d_wape_modelo_tempo']}%; "
-             f"sem o tempo, {t['d_wape_modelo']}%.", fontsize=11, color="#475163")
-    ax = fig.add_axes([0.12, 0.2, 0.82, 0.44], facecolor="#F7F8F5")
+             f"sem o tempo, {t['d_wape_modelo']}%.", fontsize=11, color="#4C5A54")
+    ax = fig.add_axes([0.12, 0.2, 0.82, 0.44], facecolor="#FBF9F4")
     desenhar_previsao(ax, diario, fino=True)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: br(v / 1000, 0) + " mil"))
     ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%m/%y"))
     ax.legend(frameon=False, fontsize=9, loc="upper left", ncol=2)
     ax.set_title("Aluguéis por dia: real x previsto", fontsize=12)
     fig.text(0.07, 0.1, f"Teste no {t['teste_rotulo']}, que o modelo não viu.\n"
-             "Regressão linear (numpy) + SQL (SQLite).", fontsize=10, color="#475163")
+             "Regressão linear (numpy) + SQL (SQLite).", fontsize=10, color="#4C5A54")
     fig.text(0.07, 0.04, "Luan Carvalho · github.com/CarvalhoO3/previsao-demanda-bicicletas",
              fontsize=10.5, fontweight="bold", color=TINTA)
     fig.savefig(PASTA / "linkedin-imagem.png", dpi=150, facecolor=fig.get_facecolor())
@@ -489,7 +553,7 @@ def linha_de(df, coluna, valor):
     return achou.iloc[0]
 
 
-def calcular_numeros(r, info, incompletos, conf, prev):
+def calcular_numeros(r, info, incompletos, conf, prev, horas):
     g = r["00_visao_geral"].iloc[0]
     curva = r["01_curva_por_hora"]
     usu = r["03_usuarios_por_tipo_de_dia"]
@@ -641,6 +705,25 @@ def calcular_numeros(r, info, incompletos, conf, prev):
     t["sem_tempo_frase"] = ("erra menos que a linha de base" if sem_bate_base
                             else "não erra menos que a linha de base")
 
+    inc = incerteza(prev, horas, ano_pico, int(maior_u["hora"])).set_index("medida")
+    linhas_inc = inc.index.tolist()
+    for chave, posicao in (("ic_base", 0), ("ic_tempo", 1), ("ic_sem", 2)):
+        x = inc.iloc[posicao]
+        t[f"{chave}_de"], t[f"{chave}_ate"] = br(x["ic95_de"]), br(x["ic95_ate"])
+    for chave, posicao in (("dif_tempo", 3), ("dif_sem", 4)):
+        x = inc.iloc[posicao]
+        t[f"{chave}"] = br(x["valor"])
+        t[f"{chave}_de"], t[f"{chave}_ate"] = br(x["ic95_de"]), br(x["ic95_ate"])
+        t[f"{chave}_p"] = ("= " + br(x["p_valor"], 2)) if x["p_valor"] >= 0.01 else "< 0,01"
+    x = inc.iloc[5]
+    t["pu_p90_de"], t["pu_p90_ate"] = inteiro(x["ic95_de"]), inteiro(x["ic95_ate"])
+    t["ic_semanas"] = str(int(inc.iloc[0]["semanas_ou_dias"]))
+    t["ic_dias_pico"] = str(int(x["semanas_ou_dias"]))
+    t["ic_repeticoes"] = inteiro(REPETICOES)
+    assert linhas_inc[5].startswith("p90"), "ordem inesperada em 10_incerteza"
+    empate = inc.iloc[3]["ic95_de"] < 0 < inc.iloc[3]["ic95_ate"]
+    t["dif_tempo_leitura"] = "inclui o zero: na prática, empate" if empate else "não inclui o zero"
+
     conclusoes = [
         f"Volume: {t['alugueis']} aluguéis em {t['dias']} dias ({t['periodo']}), "
         f"{t['pct_registrados']}% deles feitos por usuários registrados. "
@@ -671,12 +754,20 @@ def calcular_numeros(r, info, incompletos, conf, prev):
         f"aluguéis do dia em {t['d_wape_base']}% (WAPE; {t['d_mae_base']} aluguéis por dia). "
         f"A regressão com o tempo observado do dia erra {t['d_wape_modelo_tempo']}% "
         f"({t['d_mae_modelo_tempo']} por dia) e, sem saber o tempo, {t['d_wape_modelo']}% "
-        f"({t['d_mae_modelo']}), ou seja, {t['sem_tempo_frase']}. Por hora, o WAPE é "
+        f"({t['d_mae_modelo']}), e assim {t['sem_tempo_frase']}. Por hora, o WAPE é "
         f"{t['h_wape_modelo_tempo']}% com o tempo, {t['h_wape_modelo']}% sem o tempo e "
         f"{t['h_wape_base']}% na linha de base. As duas versões previram demais no teste "
         f"(soma da previsão contra a real: {t['d_vies_modelo_tempo']}% com o tempo e "
-        f"{t['d_vies_modelo']}% sem ele; {t['d_vies_base']}% na linha de base), porque a "
-        f"tendência supõe que o crescimento continua.",
+        f"{t['d_vies_modelo']}% sem ele; {t['d_vies_base']}% na linha de base), o que combina com uma "
+        f"tendência que supõe o crescimento continuando.",
+        f"Incerteza (bootstrap de {t['ic_semanas']} semanas do teste, intervalo de 95%): a "
+        f"semana anterior erra {t['d_wape_base']}% ({t['ic_base_de']}% a {t['ic_base_ate']}%) e a "
+        f"regressão com o tempo, {t['d_wape_modelo_tempo']}% ({t['ic_tempo_de']}% a "
+        f"{t['ic_tempo_ate']}%). A vantagem da regressão é de {t['dif_tempo']} ponto "
+        f"({t['dif_tempo_de']} a {t['dif_tempo_ate']}; p {t['dif_tempo_p']} no teste de troca de "
+        f"sinal por semana). Sem o tempo, a regressão erra {t['dif_sem']} pontos a mais que a "
+        f"semana anterior ({t['dif_sem_de']} a {t['dif_sem_ate']}; p {t['dif_sem_p']}). O p90 das "
+        f"{t['pu_hora']} de dia útil fica entre {t['pu_p90_de']} e {t['pu_p90_ate']} aluguéis.",
     ]
     return t, conclusoes
 
@@ -733,7 +824,7 @@ def main():
     rodar_consultas(con, r, depois=True)
     con.close()
 
-    t, conclusoes = calcular_numeros(r, info, incompletos, conf, prev)
+    t, conclusoes = calcular_numeros(r, info, incompletos, conf, prev, horas)
     completos = prev[prev[["linha_de_base", "modelo", "modelo_tempo"]].notna().all(axis=1)]
     diario = completos.groupby("data")[["real", "linha_de_base", "modelo", "modelo_tempo"]].sum().reset_index()
     grafico_curva(r["01_curva_por_hora"], t["periodo"])
