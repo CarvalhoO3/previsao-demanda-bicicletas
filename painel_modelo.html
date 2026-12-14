@@ -311,7 +311,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
 <main id="conteudo" class="miolo">
   <section class="topo" aria-labelledby="titulo">
     <h1 id="titulo">Quantas bicicletas ter em cada hora, e quanto erra a previsão de amanhã</h1>
-    <p class="lide">Analisei $alugueis aluguéis de bicicletas compartilhadas em 2 anos. Às $pu_hora de dia útil a demanda passou de <span class="grifo">$pu_p90 aluguéis em 1 de cada 10 dias</span> de $ano_pico. Para prever o dia seguinte, repetir a semana anterior errou $d_wape_base% e uma regressão com o tempo do dia, $d_wape_modelo_tempo%: o intervalo de 95% da diferença ($dif_tempo ponto) vai de $dif_tempo_de a $dif_tempo_ate e $dif_tempo_leitura. Sem o tempo, a regressão errou $d_wape_modelo%.</p>
+    <p class="lide">Analisei $alugueis aluguéis de bicicletas compartilhadas em 2 anos. Às $pu_hora de dia útil a demanda passou de <span class="grifo">$pu_p90 aluguéis em 1 de cada 10 dias</span> de $ano_pico. Para prever o dia seguinte, repetir a semana anterior errou $d_wape_base_2% e uma regressão com o tempo do dia, $d_wape_modelo_tempo_2%: o intervalo de 95% da diferença ($dif_tempo_2 ponto) vai de $dif_tempo_de a $dif_tempo_ate e $dif_tempo_leitura. Sem o tempo, a regressão errou $d_wape_modelo%.</p>
 
     <div class="relogio" role="group" aria-labelledby="relogio-titulo">
       <h2 id="relogio-titulo">O dia em 24 horas</h2>
@@ -432,7 +432,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
     <div class="secao-cabeca">
       <span class="num">Pergunta 5</span>
       <h2 id="s5">Dá para prever a demanda de amanhã?</h2>
-      <p class="resposta">Repetir a semana anterior erra <strong>$d_wape_base%</strong> no total do dia. A regressão com o tempo do dia erra <strong>$d_wape_modelo_tempo%</strong>, uma vantagem de $dif_tempo ponto que o teste não distingue de zero (p $dif_tempo_p). Sem o tempo, ela erra $d_wape_modelo% no dia, $dif_sem pontos a mais (p $dif_sem_p).</p>
+      <p class="resposta">Repetir a semana anterior erra <strong>$d_wape_base_2%</strong> no total do dia. A regressão com o tempo do dia erra <strong>$d_wape_modelo_tempo_2%</strong>, uma vantagem de $dif_tempo_2 ponto que o teste não distingue de zero (p $dif_tempo_p). Sem o tempo, ela erra $d_wape_modelo% no dia, $dif_sem pontos a mais (p $dif_sem_p).</p>
       <p class="apoio">Treino com 2011 e o 1º semestre de 2012; teste no 2º semestre de 2012, que o modelo nunca viu. A regressão linear usa hora, tipo de dia, dia da semana, clima, temperatura, umidade e tendência. As duas versões previram demanda acima da real (soma do teste: $d_vies_modelo_tempo% com o tempo e $d_vies_modelo% sem ele), o que combina com uma tendência que supõe o crescimento de 2011 continuando. A semana anterior ficou em $d_vies_base%. Intervalos: bootstrap de $ic_semanas semanas inteiras do teste ($ic_repeticoes sorteios).</p>
     </div>
     <div class="painel">
@@ -487,7 +487,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
     <div class="secao-cabeca">
       <span class="num">Pergunta 6</span>
       <h2 id="s6">Em que horas é preciso repor bicicletas?</h2>
-      <p class="resposta">Em 2012, nas horas de pico: <strong>$picos_util</strong> em dia útil e <strong>$picos_fds</strong> no fim de semana. Às $pu_hora de dia útil, planejar para $pu_p90 aluguéis cobriu 9 de cada 10 dias (intervalo de 95% do p90: $pu_p90_de a $pu_p90_ate, em $ic_dias_pico dias úteis).</p>
+      <p class="resposta">Em 2012, nas horas de pico: <strong>$picos_util</strong> em dia útil e <strong>$picos_fds</strong> no fim de semana. Às $pu_hora de dia útil, planejar para $pu_p90 aluguéis cobriu 9 de cada 10 dias (intervalo de 95% do p90: $pu_p90_de a $pu_p90_ate, bootstrap por semana, com $ic_semanas_pico semanas de $ano_pico).</p>
       <p class="apoio">O p90 é o número que só 1 em cada 10 dias passa. Planejar só pela média deixa sem cobertura os dias que ficam acima dela.</p>
     </div>
     <div class="painel">

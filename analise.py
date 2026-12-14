@@ -321,7 +321,9 @@ def incerteza(prev, horas, ano_pico, hora_pico):
       bootstrap sorteia semanas inteiras do teste, e não dias soltos.
     - Teste: troca de sinal por semana (permutação). Se os dois métodos fossem igualmente
       bons, a diferença de erro de cada semana teria a mesma chance de ser + ou -.
-    - p90 da hora de pico: bootstrap dos dias úteis do ano mais recente."""
+    - Vantagem por hora (redução do erro em %): mesmo sorteio de semanas, com o erro de cada hora.
+    - p90 da hora de pico: bootstrap dos dias úteis do ano mais recente, também por semanas
+      inteiras do calendário, pela mesma razão."""
     rng = np.random.default_rng(SEMENTE)
     comp = prev[prev[["linha_de_base", "modelo", "modelo_tempo"]].notna().all(axis=1)]
     d = comp.groupby("data")[["real", "linha_de_base", "modelo", "modelo_tempo"]].sum().reset_index()
@@ -354,14 +356,28 @@ def incerteza(prev, horas, ano_pico, hora_pico):
 
     pico = horas[(horas["ano"] == ano_pico) & (horas["dia_util"] == 1) & (horas["hora"] == hora_pico)]
     v = pico["total"].values
-    amostras = v[rng.integers(0, len(v), size=(REPETICOES, len(v)))]
-    p90s = np.sort(amostras, axis=1)[:, (9 * len(v) + 9) // 10 - 1]
+    semana_pico = ((pd.to_datetime(pico["data"]) - pd.Timestamp(f"{ano_pico}-01-01")).dt.days // 7).values
+    blocos = [v[semana_pico == s] for s in np.unique(semana_pico)]
+    sorteio_pico = rng.integers(0, len(blocos), size=(REPETICOES, len(blocos)))
+    p90s = np.array([p90_posicao(np.concatenate([blocos[i] for i in linha])) for linha in sorteio_pico])
     lo, hi = np.percentile(p90s, [2.5, 97.5])
     linhas.append({"medida": f"p90 dos aluguéis às {hora_pico}h de dia útil em {ano_pico}",
                    "valor": float(p90_posicao(v)), "ic95_de": lo, "ic95_ate": hi, "p_valor": np.nan})
 
+    # vantagem por hora: 1 - erro da regressão com o tempo / erro da semana anterior (MAE e WAPE
+    # por hora dão a mesma razão, porque as horas comparadas são as mesmas)
+    comp_semana = (pd.to_datetime(comp["data"]) - pd.to_datetime(d["data"].min())).dt.days // 7
+    erro_h = {c: (comp["real"] - comp[c]).abs().groupby(comp_semana).sum().reindex(semanas).values
+              for c in ("linha_de_base", "modelo_tempo")}
+    boot_h = 100 * (1 - erro_h["modelo_tempo"][sorteio].sum(axis=1) / erro_h["linha_de_base"][sorteio].sum(axis=1))
+    lo, hi = np.percentile(boot_h, [2.5, 97.5])
+    linhas.append({"medida": "redução do erro por hora (%): regressão com o tempo contra semana anterior",
+                   "valor": 100 * (1 - erro_h["modelo_tempo"].sum() / erro_h["linha_de_base"].sum()),
+                   "ic95_de": lo, "ic95_ate": hi,
+                   "p_valor": p_valor(erro_h["linha_de_base"] - erro_h["modelo_tempo"])})
+
     tabela = pd.DataFrame(linhas)
-    tabela["semanas_ou_dias"] = [len(semanas)] * 5 + [len(v)]
+    tabela["semanas_ou_dias"] = [len(semanas)] * 5 + [len(blocos), len(semanas)]
     tabela.round(4).to_csv(RESULTADOS / "10_incerteza.csv", index=False, encoding="utf-8-sig")
     print(f"\nIncerteza ({REPETICOES} sorteios, semente {SEMENTE})\n{tabela.round(3).to_string(index=False)}")
     return tabela
@@ -718,7 +734,15 @@ def calcular_numeros(r, info, incompletos, conf, prev, horas):
     x = inc.iloc[5]
     t["pu_p90_de"], t["pu_p90_ate"] = inteiro(x["ic95_de"]), inteiro(x["ic95_ate"])
     t["ic_semanas"] = str(int(inc.iloc[0]["semanas_ou_dias"]))
-    t["ic_dias_pico"] = str(int(x["semanas_ou_dias"]))
+    t["ic_semanas_pico"] = str(int(x["semanas_ou_dias"]))
+    x = inc.iloc[6]
+    assert linhas_inc[6].startswith("redução do erro por hora"), "ordem inesperada em 10_incerteza"
+    t["h_melhora_tempo_de"], t["h_melhora_tempo_ate"] = br(x["ic95_de"]), br(x["ic95_ate"])
+    t["h_melhora_tempo_p"] = ("= " + br(x["p_valor"], 2)) if x["p_valor"] >= 0.01 else "< 0,01"
+    # com duas casas, para a diferença bater com a conta de quem lê
+    t["d_wape_base_2"] = br(inc.iloc[0]["valor"], 2)
+    t["d_wape_modelo_tempo_2"] = br(inc.iloc[1]["valor"], 2)
+    t["dif_tempo_2"] = br(inc.iloc[3]["valor"], 2)
     t["ic_repeticoes"] = inteiro(REPETICOES)
     assert linhas_inc[5].startswith("p90"), "ordem inesperada em 10_incerteza"
     empate = inc.iloc[3]["ic95_de"] < 0 < inc.iloc[3]["ic95_ate"]
@@ -763,11 +787,14 @@ def calcular_numeros(r, info, incompletos, conf, prev, horas):
         f"Incerteza (bootstrap de {t['ic_semanas']} semanas do teste, intervalo de 95%): a "
         f"semana anterior erra {t['d_wape_base']}% ({t['ic_base_de']}% a {t['ic_base_ate']}%) e a "
         f"regressão com o tempo, {t['d_wape_modelo_tempo']}% ({t['ic_tempo_de']}% a "
-        f"{t['ic_tempo_ate']}%). A vantagem da regressão é de {t['dif_tempo']} ponto "
+        f"{t['ic_tempo_ate']}%). A vantagem da regressão é de {t['dif_tempo_2']} ponto "
         f"({t['dif_tempo_de']} a {t['dif_tempo_ate']}; p {t['dif_tempo_p']} no teste de troca de "
         f"sinal por semana). Sem o tempo, a regressão erra {t['dif_sem']} pontos a mais que a "
         f"semana anterior ({t['dif_sem_de']} a {t['dif_sem_ate']}; p {t['dif_sem_p']}). O p90 das "
-        f"{t['pu_hora']} de dia útil fica entre {t['pu_p90_de']} e {t['pu_p90_ate']} aluguéis.",
+        f"{t['pu_hora']} de dia útil fica entre {t['pu_p90_de']} e {t['pu_p90_ate']} aluguéis "
+        f"(bootstrap de {t['ic_semanas_pico']} semanas de {ano_pico}). Por hora, a regressão com o "
+        f"tempo erra {t['h_melhora_tempo']}% menos que a semana anterior ({t['h_melhora_tempo_de']}% "
+        f"a {t['h_melhora_tempo_ate']}%; p {t['h_melhora_tempo_p']}).",
     ]
     return t, conclusoes
 

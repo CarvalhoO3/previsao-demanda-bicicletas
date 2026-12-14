@@ -122,10 +122,16 @@
     "dif_sem_de": "5,9",
     "dif_sem_ate": "17,7",
     "dif_sem_p": "< 0,01",
-    "pu_p90_de": "867",
-    "pu_p90_ate": "900",
+    "pu_p90_de": "856",
+    "pu_p90_ate": "901",
     "ic_semanas": "27",
-    "ic_dias_pico": "249",
+    "ic_semanas_pico": "53",
+    "h_melhora_tempo_de": "-8,5",
+    "h_melhora_tempo_ate": "21,7",
+    "h_melhora_tempo_p": "= 0,33",
+    "d_wape_base_2": "17,26",
+    "d_wape_modelo_tempo_2": "16,82",
+    "dif_tempo_2": "0,43",
     "ic_repeticoes": "10.000",
     "dif_tempo_leitura": "inclui o zero: na prática, empate"
   },
@@ -145,6 +151,6 @@
     "Clima e temperatura: comparando cada hora com o normal da mesma hora, a chuva fraca deixa a demanda em 57,6% do normal (42,4% a menos) e o tempo nublado em 95,4%. Entre as faixas de temperatura com 10 dias ou mais, a de 25 a 30 °C tem a maior média (5.718 aluguéis por dia) e a de 5 a 10 °C, a menor (1.695).",
     "Horas de pico em 2012 (média de pelo menos 2 vezes a média das horas): 8h, 17h e 18h em dia útil e 12h, 13h e 14h no fim de semana ou feriado. Às 17h de dia útil a média foi de 656 aluguéis no sistema inteiro e em 1 de cada 10 dias passou de 886. É uma referência para planejar a reposição; a base não mostra o estoque de cada estação.",
     "Previsão (jul/2012 a dez/2012, teste): repetir a semana anterior erra o total de aluguéis do dia em 17,3% (WAPE; 1.036 aluguéis por dia). A regressão com o tempo observado do dia erra 16,8% (1.010 por dia) e, sem saber o tempo, 28,9% (1.734), e assim não erra menos que a linha de base. Por hora, o WAPE é 22,8% com o tempo, 32,1% sem o tempo e 24,8% na linha de base. As duas versões previram demais no teste (soma da previsão contra a real: +14,2% com o tempo e +26,9% sem ele; +2,9% na linha de base), o que combina com uma tendência que supõe o crescimento continuando.",
-    "Incerteza (bootstrap de 27 semanas do teste, intervalo de 95%): a semana anterior erra 17,3% (13,3% a 22,6%) e a regressão com o tempo, 16,8% (13,2% a 21,7%). A vantagem da regressão é de 0,4 ponto (-3,9 a 4,9; p = 0,85 no teste de troca de sinal por semana). Sem o tempo, a regressão erra 11,6 pontos a mais que a semana anterior (5,9 a 17,7; p < 0,01). O p90 das 17h de dia útil fica entre 867 e 900 aluguéis."
+    "Incerteza (bootstrap de 27 semanas do teste, intervalo de 95%): a semana anterior erra 17,3% (13,3% a 22,6%) e a regressão com o tempo, 16,8% (13,2% a 21,7%). A vantagem da regressão é de 0,43 ponto (-3,9 a 4,9; p = 0,85 no teste de troca de sinal por semana). Sem o tempo, a regressão erra 11,6 pontos a mais que a semana anterior (5,9 a 17,7; p < 0,01). O p90 das 17h de dia útil fica entre 856 e 901 aluguéis (bootstrap de 53 semanas de 2012). Por hora, a regressão com o tempo erra 7,9% menos que a semana anterior (-8,5% a 21,7%; p = 0,33)."
   ]
 }

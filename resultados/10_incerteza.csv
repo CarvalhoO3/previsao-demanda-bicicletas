@@ -4,4 +4,5 @@ WAPE por dia: regressão com o tempo,16.8228,13.2428,21.7084,,27
 WAPE por dia: regressão sem o tempo,28.8955,22.4804,37.5373,,27
 diferença de WAPE por dia (pontos): semana anterior menos regressão com o tempo,0.4333,-3.9169,4.9367,0.8468,27
 diferença de WAPE por dia (pontos): regressão sem o tempo menos semana anterior,11.6394,5.9327,17.6719,0.0005,27
-p90 dos aluguéis às 17h de dia útil em 2012,886.0,867.0,900.0,,249
+p90 dos aluguéis às 17h de dia útil em 2012,886.0,856.0,901.0,,53
+redução do erro por hora (%): regressão com o tempo contra semana anterior,7.8828,-8.5359,21.7136,0.3305,27

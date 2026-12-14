@@ -4,7 +4,7 @@
 
 A pergunta de operação: quantos aluguéis esperar na hora mais cheia, e dá para prever o total de amanhã melhor do que repetindo a semana passada?
 
-Às 17h de dia útil, a média de 2012 foi de 656 aluguéis no sistema inteiro, mas em 1 de cada 10 dias a demanda passou de **886** (intervalo de 95%: 867 a 900). Planejar pela média esconde justamente esses dias de pico. Na previsão do dia seguinte, a regra mais simples (repetir a semana anterior) errou **17,3%** e a minha regressão, com o tempo do dia em mãos, **16,8%**. A diferença de 0,4 ponto tem intervalo de 95% de -3,9 a 4,9 e p = 0,85: é um empate. Sem o tempo do dia, a regressão errou **28,9%**, e essa derrota é clara (p < 0,01).
+Às 17h de dia útil, a média de 2012 foi de 656 aluguéis no sistema inteiro, mas em 1 de cada 10 dias a demanda passou de **886** (intervalo de 95%: 856 a 901). Planejar pela média esconde justamente esses dias de pico. Na previsão do dia seguinte, a regra mais simples (repetir a semana anterior) errou **17,26%** e a minha regressão, com o tempo do dia em mãos, **16,82%**. A diferença de 0,43 ponto tem intervalo de 95% de -3,9 a 4,9 e p = 0,85: é um empate. Sem o tempo do dia, a regressão errou **28,9%**, e essa derrota é clara (p < 0,01).
 
 Este README segue a ordem em que fui respondendo as perguntas. O resultado de cada etapa está no [painel interativo](https://carvalhoo3.github.io/previsao-demanda-bicicletas/painel.html), onde dá para trocar dia útil por fim de semana, escolher a estação do ano e comparar real x previsto numa semana do teste.
 
@@ -71,7 +71,7 @@ Rodei duas versões. Uma recebe o tempo que de fato aconteceu (o melhor caso, co
 | Erro médio por dia (MAE) | 1.036 aluguéis | 1.010 aluguéis | 1.734 aluguéis |
 | WAPE por dia (previsão de amanhã) | 17,3% | 16,8% | 28,9% |
 
-A versão sem o tempo errou mais que a regra de uma linha, por hora e por dia. A soma das previsões dá uma pista: ela ficou 26,9% acima da demanda real, contra 14,2% na versão com o tempo e 2,9% na semana anterior. Minha leitura é que a tendência aprendida no ano em que a demanda cresceu 64,9% supôs que o ritmo continuaria; não testei isso separadamente. Com o tempo do dia, a regressão erra 7,9% menos que a semana anterior por hora e 2,5% menos no total do dia. Foram comparadas 4.337 horas e 184 dias; uma hora sem registro 7 dias antes sai de todas as colunas, para a disputa ser justa.
+A versão sem o tempo errou mais que a regra de uma linha, por hora e por dia. A soma das previsões dá uma pista: ela ficou 26,9% acima da demanda real, contra 14,2% na versão com o tempo e 2,9% na semana anterior. Minha leitura é que a tendência aprendida no ano em que a demanda cresceu 64,9% supôs que o ritmo continuaria; não testei isso separadamente. Com o tempo do dia, a regressão erra 7,9% menos que a semana anterior por hora (intervalo de 95%: -8,5% a 21,7%; p = 0,33, outro empate) e 2,5% menos no total do dia. Foram comparadas 4.337 horas e 184 dias; uma hora sem registro 7 dias antes sai de todas as colunas, para a disputa ser justa.
 
 ## Ganhou ou empatou?
 
@@ -82,10 +82,10 @@ Seis meses de teste são poucos para separar 16,8% de 17,3%. Para medir isso, so
 | Semana anterior | 17,3% | 13,3% a 22,6% |
 | Regressão com o tempo | 16,8% | 13,2% a 21,7% |
 | Regressão sem o tempo | 28,9% | 22,5% a 37,5% |
-| Semana anterior menos regressão com o tempo | 0,4 ponto | -3,9 a 4,9 (p = 0,85) |
+| Semana anterior menos regressão com o tempo | 0,43 ponto | -3,9 a 4,9 (p = 0,85) |
 | Regressão sem o tempo menos semana anterior | 11,6 pontos | 5,9 a 17,7 (p < 0,01) |
 
-A conclusão honesta: com o tempo do dia, a regressão empata com a regra de uma linha; sem ele, perde. O mesmo bootstrap, aplicado aos 249 dias úteis de 2012, dá o intervalo do p90 das 17h (867 a 900). Tudo está em [`resultados/10_incerteza.csv`](resultados/10_incerteza.csv).
+A conclusão honesta: com o tempo do dia, a regressão empata com a regra de uma linha; sem ele, perde. O mesmo bootstrap por semanas, aplicado aos dias úteis das 53 semanas de 2012, dá o intervalo do p90 das 17h (856 a 901). Tudo está em [`resultados/10_incerteza.csv`](resultados/10_incerteza.csv).
 
 ![Real x previsto no período de teste](graficos/real_x_previsto.png)
 
