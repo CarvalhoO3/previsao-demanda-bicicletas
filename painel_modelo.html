@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demanda de bicicletas por hora: dá para prever amanhã? | Luan Carvalho</title>
+<meta name="description" content="Painel com $alugueis aluguéis da Capital Bikeshare (Washington, 2011 e 2012): curva por hora, clima, crescimento e previsão da demanda com erro medido.">
+<meta name="theme-color" content="#ECEEE9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='16' width='6' height='12' fill='%2318202D'/%3E%3Crect x='13' y='9' width='6' height='19' fill='%23F2C230'/%3E%3Crect x='22' y='4' width='6' height='24' fill='%2318202D'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
+<style>
+/* Mesma família visual do portfólio (carvalhoo3.github.io): papel frio, tinta grafite,
+   cobalto para ação e marca-texto amarelo só no dado que importa.
+   Detalhe próprio deste painel: o "relógio" de 24 horas no topo. */
+:root {
+  --papel: #ECEEE9;
+  --papel-2: #E1E5DE;
+  --folha: #F7F8F5;
+  --tinta: #18202D;
+  --grafite: #475163;
+  --linha: rgba(24, 32, 45, 0.16);
+  --linha-forte: rgba(24, 32, 45, 0.32);
+  --cobalto: #2B45D8;
+  --cobalto-escuro: #1F34AE;
+  --laranja: #D9822B;
+  --marca-texto: #F2C230;
+  --abaixo: #9AA3B2;
+
+  --fonte: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --texto: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --pequeno: 0.875rem;
+  --mini: 0.8125rem;
+  --titulo: clamp(1.75rem, 1.3rem + 2vw, 2.75rem);
+  --display: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  --numero: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+
+  --margem: clamp(1rem, 0.5rem + 2.6vw, 3rem);
+  --largura: 78rem;
+  --espaco-secao: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
+  --raio: 6px;
+
+  --saida: cubic-bezier(0.16, 1, 0.3, 1);
+  --rapido: 180ms;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+body {
+  margin: 0; background: var(--papel); color: var(--tinta);
+  font-family: var(--fonte); font-size: var(--texto); line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+/* números tabulares só nas tabelas (nesta fonte a pontuação fica larga) */
+td.num { font-variant-numeric: tabular-nums; }
+::selection { background: var(--marca-texto); color: var(--tinta); }
+a { color: var(--cobalto); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--cobalto-escuro); text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--cobalto); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; text-wrap: balance; }
+p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
+.pular { position: absolute; left: 1rem; top: -4rem; z-index: 30; background: var(--tinta); color: var(--papel); padding: 0.75rem 1rem; text-decoration: none; }
+.pular:focus { top: 1rem; color: var(--papel); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Cabeçalho */
+.cabecalho {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.4rem var(--margem);
+  background: color-mix(in srgb, var(--papel) 86%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linha);
+}
+.marca { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px; color: var(--tinta); text-decoration: none; font-weight: 700; white-space: nowrap; }
+.marca:hover { color: var(--tinta); }
+.marca small { font-size: 1em; font-weight: 500; color: var(--grafite); }
+.cabecalho nav ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.cabecalho nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.7rem; color: var(--tinta); text-decoration: none; font-size: var(--pequeno); font-weight: 550; }
+.cabecalho nav a:hover { color: var(--cobalto); text-decoration: underline; }
+.nav-secao { display: none; }
+@media (min-width: 52rem) { .nav-secao { display: list-item; } }
+@media (max-width: 24rem) { .marca small { display: none; } }
+
+.miolo { max-width: var(--largura); margin: 0 auto; padding: 0 var(--margem); }
+
+/* Topo */
+.topo { padding: clamp(2rem, 1.5rem + 3vw, 4rem) 0 0; }
+.sobrelinha { margin: 0 0 0.9rem; font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.topo h1 { font-size: var(--display); letter-spacing: -0.045em; line-height: 0.98; max-width: 21ch; margin-bottom: 1.1rem; }
+.lide { font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.3125rem); line-height: 1.45; max-width: 56ch; }
+.grifo {
+  background: linear-gradient(transparent 58%, var(--marca-texto) 58%, var(--marca-texto) 92%, transparent 92%);
+  padding: 0 0.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* Assinatura: o dia em 24 horas */
+.relogio { margin: 2.25rem 0 0; padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio); }
+.relogio h2 { font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem); letter-spacing: -0.02em; margin-bottom: 0.35rem; }
+.relogio > p { font-size: var(--pequeno); color: var(--grafite); margin-bottom: 1.1rem; }
+.faixa-horas { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.45rem 0.75rem; align-items: center; }
+.faixa-horas .rot { font-size: var(--mini); font-weight: 650; line-height: 1.2; }
+.celulas { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.celula { position: relative; height: 2.6rem; border-radius: 3px; background: var(--cobalto); transition: transform var(--rapido) var(--saida); animation: surgir 600ms var(--saida) both; }
+.celula:hover, .celula:focus-visible { transform: translateY(-2px); }
+.celula.pico::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 4px; border-radius: 2px; background: var(--marca-texto); box-shadow: 0 0 0 1px var(--tinta); }
+@keyframes surgir { from { opacity: 0; } to { opacity: 1; } }
+.eixo-horas { grid-column: 2; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); margin: 0.4rem 0 0; padding: 0; list-style: none; font-size: 0.6875rem; color: var(--grafite); }
+.eixo-horas li { text-align: center; }
+.eixo-horas li:not(:nth-child(3n+1)) { visibility: hidden; }
+@media (min-width: 48rem) { .eixo-horas li:not(:nth-child(3n+1)) { visibility: visible; } .eixo-horas li:nth-child(2n) { visibility: hidden; } }
+@media (min-width: 64rem) { .eixo-horas li:nth-child(2n) { visibility: visible; } }
+.relogio-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin: 1.25rem 0 0; font-size: var(--mini); color: var(--grafite); }
+.escala { display: inline-flex; align-items: center; gap: 0.5rem; }
+.escala i { display: inline-block; width: 6rem; height: 0.7rem; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--cobalto) 8%, var(--folha)), var(--cobalto)); }
+.escala-pico i { width: 1.4rem; height: 4px; background: var(--marca-texto); box-shadow: 0 0 0 1px var(--tinta); }
+@media (max-width: 30rem) { .faixa-horas { grid-template-columns: 1fr; } .eixo-horas { grid-column: 1; } .celula { height: 2rem; } }
+
+/* Indicadores */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); margin: 2rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--linha); }
+.indicadores li { display: grid; gap: 0.3rem; align-content: start; padding: 1.25rem 1.25rem 1.25rem 0; border-bottom: 1px solid var(--linha); }
+.ind-rotulo { font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.ind-valor { font-size: var(--numero); font-weight: 750; letter-spacing: -0.04em; line-height: 1; }
+.ind-valor small { font-size: 0.5em; letter-spacing: 0; font-weight: 600; margin-left: 0.15em; }
+.ind-contexto { font-size: var(--mini); color: var(--grafite); line-height: 1.45; max-width: 30ch; }
+
+/* Seções: pergunta e resposta à esquerda, a prova à direita */
+.secao { display: grid; gap: 1.25rem 2.5rem; padding-top: var(--espaco-secao); }
+.secao-cabeca .num { display: block; font-size: var(--pequeno); font-weight: 700; color: var(--cobalto); margin-bottom: 0.5rem; }
+.secao-cabeca h2 { font-size: var(--titulo); margin-bottom: 0.9rem; }
+.resposta { font-size: 1.0625rem; line-height: 1.5; max-width: 38ch; }
+.secao-cabeca .apoio { font-size: var(--pequeno); color: var(--grafite); max-width: 40ch; }
+@media (min-width: 62rem) {
+  .secao { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .secao-cabeca { position: sticky; top: 5rem; align-self: start; }
+}
+
+.painel { background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio); padding: clamp(1rem, 0.75rem + 1vw, 1.5rem); min-width: 0; }
+.painel-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1rem; }
+.painel-titulo { margin: 0 0 0.75rem; font-size: var(--pequeno); font-weight: 650; max-width: none; }
+.painel-titulo span { display: block; font-weight: 450; color: var(--grafite); }
+
+/* Controles */
+.alternar { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.alternar legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.chip {
+  min-height: 44px; padding: 0 0.75rem; border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--tinta) 40%, transparent); background: transparent; color: var(--tinta);
+  font: inherit; font-size: var(--mini); font-weight: 600; cursor: pointer;
+  transition: background-color var(--rapido) var(--saida), color var(--rapido) var(--saida), transform var(--rapido) var(--saida), border-color var(--rapido);
+}
+.chip:hover { border-color: var(--tinta); }
+.chip:active { transform: scale(0.97); }
+.chip[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.campo { display: grid; gap: 0.35rem; min-width: 0; }
+.campo label { font-size: var(--mini); font-weight: 650; color: var(--grafite); }
+select {
+  min-height: 44px; width: 100%; padding: 0 0.85rem;
+  font: inherit; font-size: 0.9375rem; color: var(--tinta);
+  background: var(--papel); border: 1.5px solid var(--linha-forte); border-radius: var(--raio);
+  transition: border-color var(--rapido);
+}
+select:hover { border-color: var(--tinta); }
+select:disabled { opacity: 0.55; }
+
+/* Gráficos em SVG desenhados no navegador */
+.grafico { position: relative; width: 100%; touch-action: pan-y; }
+.grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grafico text { font-family: var(--fonte); font-size: 11px; fill: var(--grafite); }
+.grafico .grade { stroke: var(--papel-2); stroke-width: 1; }
+.grafico .base-eixo { stroke: var(--linha-forte); stroke-width: 1; }
+.grafico .mira { stroke: var(--tinta); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0; }
+.grafico.ativo .mira { opacity: 0.6; }
+.grafico .ponto { stroke: var(--folha); stroke-width: 2; opacity: 0; }
+.grafico.ativo .ponto { opacity: 1; }
+.grafico .serie { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.grafico .area { transition: opacity var(--rapido); }
+.grafico rect.coluna-svg { transition: opacity var(--rapido); }
+.grafico rect.coluna-svg:hover { opacity: 0.8; }
+.grafico .desenhar { animation: desenhar 900ms var(--saida) both; }
+@keyframes desenhar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.resumo { margin: 0.75rem 0 0; font-size: var(--pequeno); color: var(--grafite); max-width: none; }
+.resumo strong { color: var(--tinta); }
+
+.legenda-media { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 1rem 0 0; font-size: var(--mini); color: var(--grafite); }
+.legenda-media span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.legenda-media i { display: inline-block; width: 0.9rem; height: 0.7rem; border-radius: 2px; }
+.legenda-media i.linha-leg { height: 0; border-top: 2.5px solid; border-radius: 0; width: 1.2rem; }
+.legenda-media i.tracejado { height: 0; border-top: 2px dashed; border-radius: 0; width: 1.2rem; }
+
+/* Barras horizontais em HTML (clima, usuários) */
+.barras { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.barra {
+  display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; gap: 0.15rem 0.75rem; align-items: center;
+  width: 100%; padding: 0.45rem 0.5rem; border-radius: 4px; transition: background-color var(--rapido);
+}
+.barra:hover, .barra:focus-visible { background: var(--papel-2); }
+.barra-nome { grid-column: 1 / -1; font-size: var(--mini); line-height: 1.3; }
+.barra-trilho { position: relative; height: 0.9rem; display: flex; gap: 2px; }
+.barra-cheia { height: 100%; border-radius: 0 3px 3px 0; background: var(--cobalto); transform-origin: left; transition: transform 520ms var(--saida); }
+.barra-cheia.parte { border-radius: 0; }
+.barra-cheia.parte:last-child { border-radius: 0 3px 3px 0; }
+.barra-cheia.abaixo { background: var(--abaixo); }
+.barra-cheia.laranja { background: var(--laranja); }
+.barra-media { position: absolute; top: -0.3rem; bottom: -0.3rem; width: 0; border-left: 2px dashed var(--tinta); }
+.barra-valor { font-size: var(--pequeno); font-weight: 700; text-align: right; white-space: nowrap; }
+@media (min-width: 40rem) {
+  .barras.largas .barra { grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr) 5.5rem; }
+  .barras.largas .barra-nome { grid-column: auto; text-align: right; }
+}
+
+/* Dica flutuante */
+.dica {
+  position: fixed; z-index: 40; left: 0; top: 0; pointer-events: none; max-width: min(18rem, calc(100vw - 2rem));
+  padding: 0.6rem 0.75rem; border-radius: var(--raio); background: var(--tinta); color: var(--papel);
+  font-size: var(--mini); line-height: 1.45; box-shadow: 0 8px 24px rgba(24, 32, 45, 0.22);
+  opacity: 0; transition: opacity 120ms;
+}
+.dica.visivel { opacity: 1; }
+.dica b { display: block; font-size: var(--pequeno); margin-bottom: 0.15rem; }
+.dica i { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 2px; margin-right: 0.4rem; box-shadow: 0 0 0 1px var(--papel); }
+
+/* Cartões de erro */
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.cartoes li { padding: 0.85rem 0.9rem; background: var(--papel); border-radius: 4px; }
+.cartoes li.destaque { box-shadow: inset 3px 0 0 var(--marca-texto); }
+.c-rotulo { display: block; font-size: var(--mini); color: var(--grafite); line-height: 1.3; }
+.c-valor { display: block; font-size: 1.5rem; font-weight: 750; letter-spacing: -0.03em; line-height: 1.2; margin: 0.2rem 0; }
+.c-geral { display: block; font-size: 0.75rem; color: var(--grafite); line-height: 1.4; }
+@media (max-width: 30rem) { .cartoes { grid-template-columns: 1fr 1fr; } }
+.controles-previsao { display: grid; gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
+@media (min-width: 44rem) { .controles-previsao { grid-template-columns: auto minmax(12rem, 22rem); justify-content: space-between; } }
+
+/* Tabelas: cabeçalho fixo, números à direita, rolagem própria */
+.tabela-rolagem { overflow: auto; max-height: 34rem; border: 1px solid var(--linha); border-radius: 4px; background: var(--folha); }
+table { width: 100%; border-collapse: collapse; font-size: var(--mini); }
+thead th { position: sticky; top: 0; z-index: 1; background: var(--papel-2); text-align: left; font-weight: 650; color: var(--grafite); line-height: 1.25; padding: 0; border-bottom: 1px solid var(--linha-forte); }
+th button { display: flex; align-items: center; gap: 0.3rem; width: 100%; min-height: 44px; padding: 0.35rem 0.55rem; text-align: inherit; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+th button:hover, th[aria-sort] button { color: var(--tinta); }
+th.th-simples { padding: 0.75rem 0.55rem; }
+th .seta { display: inline-block; width: 0.8em; font-size: 0.8em; }
+th.num, td.num { text-align: right; }
+th.num button { justify-content: flex-end; }
+td { padding: 0.5rem 0.55rem; border-bottom: 1px solid var(--linha); vertical-align: middle; white-space: nowrap; }
+tbody tr:hover { background: var(--papel); }
+tr.linha-pico td:first-child { box-shadow: inset 4px 0 0 var(--marca-texto); font-weight: 700; }
+td.mini-barra { min-width: 8rem; font-weight: 650; }
+.trilho { position: relative; display: block; height: 0.5rem; margin-top: 0.3rem; background: var(--papel-2); border-radius: 2px; }
+.trilho > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--cobalto); }
+.trilho > i { position: absolute; top: -3px; bottom: -3px; border-left: 2px solid var(--tinta); }
+.selo { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--marca-texto); color: var(--tinta); font-size: 0.75rem; font-weight: 700; }
+.nota-tabela { margin: 0.75rem 0 0; font-size: 0.75rem; color: var(--grafite); max-width: none; }
+details.ver-tabela { margin-top: 1.25rem; border-top: 1px solid var(--linha); }
+details.ver-tabela summary { display: flex; align-items: center; min-height: 44px; font-size: var(--pequeno); font-weight: 600; color: var(--cobalto); cursor: pointer; }
+details.ver-tabela summary:hover { text-decoration: underline; }
+
+/* Imagens de reserva: aparecem só sem JavaScript */
+.reserva-img { display: block; width: 100%; height: auto; border-radius: 4px; outline: 1px solid rgba(0, 0, 0, 0.1); outline-offset: -1px; }
+.com-js .reserva-img { display: none; }
+
+/* Como foi feito */
+.feito { display: grid; margin: 0; }
+.feito > div { display: grid; gap: 0.2rem 2rem; padding: 1rem 0; border-top: 1px solid var(--linha); }
+.feito > div:last-child { border-bottom: 1px solid var(--linha); }
+.feito dt { font-weight: 700; }
+.feito dd { margin: 0; color: var(--grafite); }
+@media (min-width: 40rem) { .feito > div { grid-template-columns: 9rem 1fr; } }
+.acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.15rem;
+  border: 1.5px solid var(--tinta); border-radius: 999px; color: var(--tinta); background: transparent;
+  font-weight: 600; font-size: var(--pequeno); text-decoration: none;
+  transition: background-color var(--rapido) var(--saida), color var(--rapido) var(--saida), transform var(--rapido) var(--saida);
+}
+.botao:hover { background: var(--tinta); color: var(--papel); text-decoration: none; }
+.botao:active { transform: scale(0.97); }
+.botao-principal { background: var(--cobalto); border-color: var(--cobalto); color: #fff; }
+.botao-principal:hover { background: var(--cobalto-escuro); border-color: var(--cobalto-escuro); color: #fff; }
+
+.rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; margin-top: var(--espaco-secao); padding: 1.5rem 0 2rem; border-top: 1px solid var(--linha); color: var(--grafite); font-size: var(--mini); }
+.rodape p { margin: 0; max-width: 70ch; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
+@media print {
+  .cabecalho, .alternar, .controles-previsao, .acoes { display: none; }
+  .tabela-rolagem { max-height: none; overflow: visible; }
+}
+</style>
+<noscript><style>.so-com-js { display: none !important; }</style></noscript>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="cabecalho">
+  <a class="marca" href="https://carvalhoo3.github.io/" aria-label="Luan Carvalho, voltar ao portfólio">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="16" width="6" height="12" fill="currentColor"/><rect x="13" y="9" width="6" height="19" fill="#F2C230"/><rect x="22" y="4" width="6" height="24" fill="currentColor"/></svg>
+    <span>Luan Carvalho <small>· portfólio</small></span>
+  </a>
+  <nav aria-label="Seções do painel">
+    <ul>
+      <li class="nav-secao"><a href="#curva">Curva por hora</a></li>
+      <li class="nav-secao"><a href="#previsao">Previsão</a></li>
+      <li class="nav-secao"><a href="#reposicao">Reposição</a></li>
+      <li class="nav-secao"><a href="#como-foi-feito">Como foi feito</a></li>
+      <li><a href="https://github.com/CarvalhoO3/previsao-demanda-bicicletas">Código</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo" class="miolo">
+  <section class="topo" aria-labelledby="titulo">
+    <p class="sobrelinha">Análise de dados · Capital Bikeshare, Washington · $periodo</p>
+    <h1 id="titulo">Quantas bicicletas a operação precisa por hora, e dá para prever amanhã?</h1>
+    <p class="lide">Analisei $alugueis aluguéis de bicicletas compartilhadas em 2 anos. Às $pu_hora de dia útil a demanda passou de <span class="grifo">$pu_p90 aluguéis em 1 de cada 10 dias</span> de $ano_pico. Para prever o dia seguinte, repetir a semana anterior errou $d_wape_base%; uma regressão com o tempo do dia errou $d_wape_modelo_tempo%, e sem o tempo, $d_wape_modelo%.</p>
+
+    <div class="relogio" role="group" aria-labelledby="relogio-titulo">
+      <h2 id="relogio-titulo">O dia em 24 horas</h2>
+      <p>Média de aluguéis em cada hora, nos dois anos. Quanto mais escuro, mais bicicletas saem. O traço amarelo marca as horas de pico de 2012.</p>
+      <div class="faixa-horas so-com-js" id="faixa-horas"></div>
+      <div class="relogio-legenda so-com-js">
+        <span class="escala"><i aria-hidden="true"></i>poucos → muitos aluguéis</span>
+        <span class="escala escala-pico"><i aria-hidden="true"></i>hora de pico (2 vezes a média das horas ou mais)</span>
+      </div>
+      <img class="reserva-img" src="graficos/curva_por_hora.png" alt="Curva de aluguéis por hora em dia útil e fim de semana" loading="lazy">
+    </div>
+
+    <ul class="indicadores" aria-label="Indicadores do período">
+      <li><span class="ind-rotulo">Aluguéis em 2 anos</span><span class="ind-valor">$alugueis_mi<small>milhões</small></span><span class="ind-contexto">$pct_registrados% feitos por assinantes (registrados); o resto, por usuários casuais.</span></li>
+      <li><span class="ind-rotulo">Crescimento 2011 → 2012</span><span class="ind-valor">+$crescimento<small>%</small></span><span class="ind-contexto">De $alugueis_ano_a para $alugueis_ano_b aluguéis. $todo_mes_frase</span></li>
+      <li><span class="ind-rotulo">Hora mais cheia, dia útil (2012)</span><span class="ind-valor">$pu_p90<small>no p90</small></span><span class="ind-contexto">Às $pu_hora a média foi $pu_media; em 1 de cada 10 dias passou de $pu_p90.</span></li>
+      <li><span class="ind-rotulo">Erro da previsão do dia</span><span class="ind-valor">$d_wape_modelo_tempo<small>%</small></span><span class="ind-contexto">Modelo com o tempo do dia. Repetir a semana anterior erra $d_wape_base%; o modelo sem o tempo, $d_wape_modelo%.</span></li>
+      <li><span class="ind-rotulo">Chuva fraca</span><span class="ind-valor">−$clima_chuva_queda<small>%</small></span><span class="ind-contexto">Demanda contra o normal da mesma hora. Chuva ou neve fraca em $clima_chuva_pct_horas% das horas.</span></li>
+    </ul>
+  </section>
+
+  <section class="secao" id="curva" aria-labelledby="s1">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 1</span>
+      <h2 id="s1">Como a demanda se espalha pelo dia?</h2>
+      <p class="resposta">Dia útil tem dois picos de trabalho, <strong>$pico_manha_hora</strong> e <strong>$pico_tarde_hora</strong>. No fim de semana e feriado a curva vira um morro só, com pico às <strong>$pico_fds_hora</strong>.</p>
+      <p class="apoio so-com-js">Escolha o tipo de dia e a estação. A linha tracejada é o outro tipo de dia, para comparar.</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="tipo-dia">
+          <legend>Tipo de dia</legend>
+          <button type="button" class="chip" data-valor="1" aria-pressed="true">Dia útil</button>
+          <button type="button" class="chip" data-valor="0" aria-pressed="false">Fim de semana e feriado</button>
+        </fieldset>
+        <div class="campo">
+          <label for="sel-estacao">Estação do ano</label>
+          <select id="sel-estacao">
+            <option value="todas">Todas (ano inteiro)</option>
+            <option value="1">Primavera</option>
+            <option value="2">Verão</option>
+            <option value="3">Outono</option>
+            <option value="4">Inverno</option>
+          </select>
+        </div>
+      </div>
+      <p class="painel-titulo so-com-js" id="curva-titulo"></p>
+      <div class="grafico so-com-js" id="graf-curva" role="img" aria-describedby="curva-resumo"></div>
+      <div class="legenda-media so-com-js">
+        <span><i style="background: var(--cobalto)"></i>registrados (assinantes)</span>
+        <span><i style="background: var(--laranja)"></i>casuais (avulsos)</span>
+        <span><i class="tracejado" style="border-color: var(--tinta)"></i><span id="leg-outro">fim de semana e feriado (total)</span></span>
+      </div>
+      <p class="resumo so-com-js" id="curva-resumo" aria-live="polite"></p>
+      <img class="reserva-img" src="graficos/curva_por_hora.png" alt="Curva de aluguéis por hora em dia útil e fim de semana" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="usuarios" aria-labelledby="s2">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 2</span>
+      <h2 id="s2">Quem pedala em cada tipo de dia?</h2>
+      <p class="resposta">Os casuais são <strong>$pct_casuais_util%</strong> dos aluguéis em dia útil e <strong>$pct_casuais_fds%</strong> no fim de semana: o pico de trabalho é do assinante, o de lazer tem muito mais avulso.</p>
+      <p class="apoio">Média de $casuais_util casuais por dia útil contra $casuais_fds no fim de semana ou feriado.</p>
+    </div>
+    <div class="painel">
+      <p class="painel-titulo so-com-js">Média de aluguéis por dia<span>Parte azul: registrados. Parte laranja: casuais. Passe o mouse ou toque para ver os números.</span></p>
+      <ul class="barras largas so-com-js" id="graf-usuarios"></ul>
+      <div class="legenda-media so-com-js">
+        <span><i style="background: var(--cobalto)"></i>registrados</span>
+        <span><i style="background: var(--laranja)"></i>casuais</span>
+      </div>
+      <img class="reserva-img" src="graficos/usuarios_por_tipo_de_dia.png" alt="Média de aluguéis por dia por tipo de usuário" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="clima" aria-labelledby="s3">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 3</span>
+      <h2 id="s3">Quanto o tempo muda a demanda?</h2>
+      <p class="resposta">Com chuva fraca, a hora fica em <strong>$clima_chuva_indice%</strong> do normal. Dias de $temp_melhor têm a maior média, $temp_melhor_media aluguéis.</p>
+      <p class="apoio">O clima é comparado com a média da mesma hora e tipo de dia, para a chuva da madrugada não parecer mais leve do que é. Chuva forte aparece em só $clima_forte_horas horas: pouca base para conclusão.</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="visao-clima">
+          <legend>Visão</legend>
+          <button type="button" class="chip" data-valor="clima" aria-pressed="true">Clima</button>
+          <button type="button" class="chip" data-valor="temperatura" aria-pressed="false">Temperatura</button>
+        </fieldset>
+      </div>
+      <p class="painel-titulo so-com-js" id="clima-titulo"></p>
+      <div id="graf-clima" class="so-com-js"></div>
+      <div class="legenda-media so-com-js" id="clima-legenda"></div>
+      <img class="reserva-img" src="graficos/clima_e_temperatura.png" alt="Demanda por clima e por faixa de temperatura" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="crescimento" aria-labelledby="s4">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 4</span>
+      <h2 id="s4">Quanto a operação cresceu?</h2>
+      <p class="resposta">De $alugueis_ano_a para $alugueis_ano_b aluguéis: <strong>+$crescimento%</strong>. A alta mês a mês foi de $var_mes_min% ($var_mes_min_mes) a $var_mes_max% ($var_mes_max_mes).</p>
+      <p class="apoio">Por isso o modelo de previsão leva uma tendência: sem ela, ele preveria 2012 com o nível de 2011.</p>
+    </div>
+    <div class="painel">
+      <p class="painel-titulo so-com-js">Aluguéis por mês<span>Passe o mouse ou toque num mês para ver a variação.</span></p>
+      <div class="grafico so-com-js" id="graf-mensal" role="img" aria-label="Aluguéis por mês em 2011 e 2012"></div>
+      <div class="legenda-media so-com-js">
+        <span><i style="background: var(--abaixo)"></i>2011</span>
+        <span><i style="background: var(--cobalto)"></i>2012</span>
+      </div>
+      <img class="reserva-img" src="graficos/crescimento_mensal.png" alt="Aluguéis por mês em 2011 e 2012" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="previsao" aria-labelledby="s5">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 5</span>
+      <h2 id="s5">Dá para prever a demanda de amanhã?</h2>
+      <p class="resposta">Repetir a semana anterior já erra só <strong>$d_wape_base%</strong> no total do dia. A regressão só fica à frente quando sabe o tempo do dia: <strong>$d_wape_modelo_tempo%</strong> no dia e $h_wape_modelo_tempo% hora a hora, contra $h_wape_base% da semana anterior. Sem o tempo, ela erra $d_wape_modelo% no dia.</p>
+      <p class="apoio">Treino com 2011 e o 1º semestre de 2012; teste no 2º semestre de 2012, que o modelo nunca viu. A regressão linear usa hora, tipo de dia, dia da semana, clima, temperatura, umidade e tendência. As duas versões previram demanda acima da real (soma do teste: $d_vies_modelo_tempo% com o tempo e $d_vies_modelo% sem ele), porque a tendência supõe que o crescimento de 2011 continua. A semana anterior ficou em $d_vies_base%.</p>
+    </div>
+    <div class="painel">
+      <ul class="cartoes" id="cartoes-erro" aria-label="Erro no período de teste">
+        <li class="destaque"><span class="c-rotulo">Modelo com o tempo, por dia</span><span class="c-valor">$d_mae_modelo_tempo</span><span class="c-geral">aluguéis (WAPE $d_wape_modelo_tempo%)</span></li>
+        <li><span class="c-rotulo">Linha de base, por dia</span><span class="c-valor">$d_mae_base</span><span class="c-geral">aluguéis (WAPE $d_wape_base%)</span></li>
+        <li class="destaque"><span class="c-rotulo">Modelo com o tempo, por hora</span><span class="c-valor">$h_mae_modelo_tempo</span><span class="c-geral">bicicletas (WAPE $h_wape_modelo_tempo%)</span></li>
+        <li><span class="c-rotulo">Linha de base, por hora</span><span class="c-valor">$h_mae_base</span><span class="c-geral">bicicletas (WAPE $h_wape_base%)</span></li>
+      </ul>
+      <div class="controles-previsao so-com-js">
+        <fieldset class="alternar" id="visao-prev">
+          <legend>Visão da previsão</legend>
+          <button type="button" class="chip" data-valor="dia" aria-pressed="true">Dia a dia (6 meses)</button>
+          <button type="button" class="chip" data-valor="hora" aria-pressed="false">Hora a hora (1 semana)</button>
+        </fieldset>
+        <div class="campo">
+          <label for="sel-semana">Semana</label>
+          <select id="sel-semana" disabled></select>
+        </div>
+      </div>
+      <p class="painel-titulo so-com-js" id="prev-titulo"></p>
+      <div class="grafico so-com-js" id="graf-prev" role="img" aria-describedby="prev-resumo"></div>
+      <div class="legenda-media so-com-js">
+        <span><i class="linha-leg" style="border-color: var(--tinta)"></i>real</span>
+        <span><i class="linha-leg" style="border-color: var(--cobalto)"></i>modelo com o tempo do dia</span>
+        <span><i class="tracejado" style="border-color: var(--laranja)"></i>linha de base (semana anterior)</span>
+      </div>
+      <p class="resumo so-com-js" id="prev-resumo" aria-live="polite"></p>
+      <img class="reserva-img" src="graficos/real_x_previsto.png" alt="Aluguéis por dia no período de teste: real, modelos e linha de base" loading="lazy">
+      <details class="ver-tabela">
+        <summary>Ver as métricas de erro em tabela</summary>
+        <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de erros, com rolagem">
+          <table>
+            <caption class="so-leitor">Erro da linha de base e dos modelos no período de teste</caption>
+            <thead><tr><th scope="col" class="th-simples">Medida</th><th scope="col" class="num th-simples">Linha de base</th><th scope="col" class="num th-simples">Modelo com o tempo</th><th scope="col" class="num th-simples">Modelo sem o tempo</th></tr></thead>
+            <tbody>
+              <tr><td>MAE por hora (bicicletas)</td><td class="num">$h_mae_base</td><td class="num">$h_mae_modelo_tempo</td><td class="num">$h_mae_modelo</td></tr>
+              <tr><td>WAPE por hora</td><td class="num">$h_wape_base%</td><td class="num">$h_wape_modelo_tempo%</td><td class="num">$h_wape_modelo%</td></tr>
+              <tr><td>MAPE por hora</td><td class="num">$h_mape_base%</td><td class="num">$h_mape_modelo_tempo%</td><td class="num">$h_mape_modelo%</td></tr>
+              <tr><td>MAE por dia (aluguéis)</td><td class="num">$d_mae_base</td><td class="num">$d_mae_modelo_tempo</td><td class="num">$d_mae_modelo</td></tr>
+              <tr><td>WAPE por dia</td><td class="num">$d_wape_base%</td><td class="num">$d_wape_modelo_tempo%</td><td class="num">$d_wape_modelo%</td></tr>
+              <tr><td>MAPE por dia</td><td class="num">$d_mape_base%</td><td class="num">$d_mape_modelo_tempo%</td><td class="num">$d_mape_modelo%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="nota-tabela">$horas_comparadas horas e $dias_comparados dias comparados (horas sem registro na semana anterior ficam fora). WAPE = soma dos erros dividida pela soma da demanda. O MAPE fica alto por causa das horas de madrugada, com 1 ou 2 aluguéis.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="secao" id="reposicao" aria-labelledby="s6">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 6</span>
+      <h2 id="s6">Em que horas é preciso repor bicicletas?</h2>
+      <p class="resposta">Em 2012, nas horas de pico: <strong>$picos_util</strong> em dia útil e <strong>$picos_fds</strong> no fim de semana. Às $pu_hora de dia útil, planejar para $pu_p90 aluguéis cobre 9 de cada 10 dias.</p>
+      <p class="apoio">O p90 é o número que só 1 em cada 10 dias passa. Planejar só pela média deixa sem cobertura os dias que ficam acima dela.</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="tipo-pico">
+          <legend>Tipo de dia da tabela</legend>
+          <button type="button" class="chip" data-valor="1" aria-pressed="true">Dia útil</button>
+          <button type="button" class="chip" data-valor="0" aria-pressed="false">Fim de semana e feriado</button>
+        </fieldset>
+      </div>
+      <div class="tabela-rolagem so-com-js" tabindex="0" role="region" aria-label="Demanda por hora em 2012, com rolagem">
+        <table id="tab-picos">
+          <caption class="so-leitor">Aluguéis por hora em 2012 para o tipo de dia escolhido. Use os botões do cabeçalho para ordenar.</caption>
+          <thead><tr>
+            <th scope="col" class="num" data-campo="hora"><button type="button">Hora<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" data-campo="media"><button type="button">Média<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="p90"><button type="button">p90<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="maximo"><button type="button">Máximo<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="vezes_a_media"><button type="button">Vezes a média<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="posicao"><button type="button">Posição<span class="seta" aria-hidden="true"></span></button></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="nota-tabela so-com-js">Aluguéis iniciados por hora em 2012. A faixa amarela marca hora de pico (média de 2 vezes a média das horas daquele tipo de dia ou mais). O traço na barra da média marca o p90.</p>
+      <noscript><p class="nota-tabela">Horas de pico em 2012: $picos_util (dia útil) e $picos_fds (fim de semana e feriado). Às $pu_hora de dia útil: média $pu_media, p90 $pu_p90, máximo $pu_max.</p></noscript>
+    </div>
+  </section>
+
+  <section class="secao" id="como-foi-feito" aria-labelledby="s7">
+    <div class="secao-cabeca">
+      <span class="num">Método</span>
+      <h2 id="s7">Como foi feito</h2>
+      <p class="apoio">Os números desta página saem dos arquivos em resultados/, gerados por consultas SQL e pelo modelo que o analise.py roda.</p>
+    </div>
+    <div>
+      <dl class="feito">
+        <div><dt>Fonte</dt><dd><a href="https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset">Bike Sharing Dataset</a> do UCI Machine Learning Repository: dados da Capital Bikeshare (Washington, EUA) somados por hora e por dia, com clima. Fanaee-T e Gama (2013), Progress in Artificial Intelligence.</dd></div>
+        <div><dt>Licença</dt><dd>Creative Commons Atribuição 4.0 (CC BY 4.0), conforme a <a href="https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset">página do conjunto na UCI</a>.</dd></div>
+        <div><dt>Período</dt><dd>$periodo: $horas horas com registro em $dias dias. Faltam $horas_faltando horas no relógio, parte delas em dia de tempestade, como 29/10/2012 (furacão Sandy).</dd></div>
+        <div><dt>Previsão</dt><dd>Linha de base: a mesma hora 7 dias antes, em SQL. Modelo: regressão linear (mínimos quadrados, numpy) em duas versões, com o tempo observado do dia e sem ele (no lugar do tempo, a média do mesmo mês e hora no treino). A forma (demanda direta ou logaritmo) foi escolhida numa validação no 1º semestre de 2012, antes de olhar o teste: na versão com o tempo, WAPE de $val_com_log_duan% em log contra $val_com_direta% na demanda direta.</dd></div>
+        <div><dt>Cuidados</dt><dd>A versão com o tempo usa o clima que de fato aconteceu; na vida real seria a previsão do tempo, então o erro dela tende a ser um pouco maior. A base conta aluguéis iniciados por hora, não bicicletas paradas em cada estação. A temperatura vem dividida por 41 na base e foi convertida para °C. Os números mostram associação, não causa.</dd></div>
+      </dl>
+      <div class="acoes">
+        <a class="botao botao-principal" href="https://github.com/CarvalhoO3/previsao-demanda-bicicletas">Ver o código no GitHub</a>
+        <a class="botao" href="https://carvalhoo3.github.io/">Voltar ao portfólio</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="rodape">
+    <p>Fonte: UCI Machine Learning Repository, Bike Sharing Dataset (Fanaee-T e Gama, 2013), licença CC BY 4.0. Análise de dados históricos.</p>
+    <p>Luan Carvalho · SQL (SQLite) · Python (pandas, numpy, matplotlib)</p>
+  </footer>
+</main>
+
+<div class="dica" id="dica" aria-hidden="true"></div>
+
+<script id="dados" type="application/json">$dados_json</script>
+<script>
+(function () {
+  "use strict";
+  document.documentElement.classList.add("com-js");
+  var D = JSON.parse(document.getElementById("dados").textContent);
+  var calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var COR = { cobalto: "#2B45D8", laranja: "#D9822B", tinta: "#18202D", cinza: "#9AA3B2", folha: "#F7F8F5" };
+  var TIPO = { "1": "dia útil", "0": "fim de semana e feriado" };
+  var ESTACAO = { todas: "ano inteiro", "1": "primavera", "2": "verão", "3": "outono", "4": "inverno" };
+  var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+  // ---------- formatação ----------
+  function num(v, casas) {
+    if (v === null || v === undefined) return "sem dado";
+    return v.toLocaleString("pt-BR", { minimumFractionDigits: casas || 0, maximumFractionDigits: casas || 0 });
+  }
+  function pct(v) { return num(v, 1) + "%"; }
+  function el(tag, cls, texto) { var e = document.createElement(tag); if (cls) e.className = cls; if (texto !== undefined) e.textContent = texto; return e; }
+  function sv(tag, attrs) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function dataBR(iso) { var p = iso.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); return SEMANA[d.getDay()] + " " + p[2] + "/" + p[1]; }
+
+  // ---------- dica flutuante (mouse, toque e teclado) ----------
+  var dica = document.getElementById("dica");
+  function mostrarDica(linhas, x, y) {
+    dica.textContent = "";
+    linhas.forEach(function (l, i) {
+      if (typeof l === "string") { dica.appendChild(el(i === 0 ? "b" : "div", null, l)); return; }
+      var d = el("div"); var q = el("i"); q.style.background = l.cor; d.appendChild(q); d.appendChild(document.createTextNode(l.texto)); dica.appendChild(d);
+    });
+    dica.classList.add("visivel");
+    var w = dica.offsetWidth, h = dica.offsetHeight;
+    var left = Math.min(Math.max(8, x - w / 2), window.innerWidth - w - 8);
+    var top = y - h - 14; if (top < 60) top = y + 24;
+    dica.style.transform = "translate(" + Math.round(left) + "px," + Math.round(top) + "px)";
+  }
+  function esconderDica() { dica.classList.remove("visivel"); }
+  function ligarDica(alvo, linhas) {
+    alvo.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") mostrarDica(linhas, e.clientX, e.clientY); });
+    alvo.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") mostrarDica(linhas, e.clientX, e.clientY); });
+    alvo.addEventListener("pointerleave", esconderDica);
+    alvo.addEventListener("focus", function () { if (alvo.matches(":focus-visible")) { var r = alvo.getBoundingClientRect(); mostrarDica(linhas, r.left + r.width / 2, r.top); } });
+    alvo.addEventListener("blur", esconderDica);
+  }
+  window.addEventListener("scroll", esconderDica, { passive: true });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") esconderDica(); });
+
+  function alternar(grupo, aoMudar) {
+    var botoes = grupo.querySelectorAll(".chip");
+    botoes.forEach(function (b) {
+      b.addEventListener("click", function () {
+        botoes.forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+        aoMudar(b.dataset.valor);
+      });
+    });
+  }
+
+  function escalaY(max) {
+    // passo "redondo" para a grade: 1, 2 ou 5 vezes 10^n
+    var bruto = max / 4, p = Math.pow(10, Math.floor(Math.log10(bruto))), f = bruto / p;
+    var passo = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+    return { passo: passo, max: Math.ceil(max / passo) * passo };
+  }
+
+  // ---------- gráfico de linhas/áreas em SVG com mira e dica ----------
+  // cfg: {alvo, rotulos[], series:[{nome, cor, valores[], tipo:"area"|"linha", tracejado, base[] (para área empilhada)}],
+  //       formatoY, dicaTitulo(i), altura, rotuloX(i) -> texto ou null}
+  function graficoLinhas(cfg) {
+    var alvo = cfg.alvo; alvo.textContent = "";
+    var W = Math.max(alvo.clientWidth, 280), H = cfg.altura || (W < 500 ? 240 : 320);
+    var m = { t: 12, r: 10, b: 28, l: 44 };
+    var n = cfg.rotulos.length;
+    var maior = 0;
+    cfg.series.forEach(function (s) { s.valores.forEach(function (v) { if (v !== null && v > maior) maior = v; }); });
+    var e = escalaY(maior);
+    var x = function (i) { return m.l + (n === 1 ? 0 : i * (W - m.l - m.r) / (n - 1)); };
+    var y = function (v) { return H - m.b - v / e.max * (H - m.t - m.b); };
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, "aria-hidden": "true", focusable: "false" });
+    for (var g = 0; g <= e.max + 1e-9; g += e.passo) {
+      svg.appendChild(sv("line", { x1: m.l, x2: W - m.r, y1: y(g), y2: y(g), "class": g === 0 ? "base-eixo" : "grade" }));
+      var tg = sv("text", { x: m.l - 6, y: y(g) + 4, "text-anchor": "end" }); tg.textContent = num(g); svg.appendChild(tg);
+    }
+    cfg.rotulos.forEach(function (r, i) {
+      var t = cfg.rotuloX(i, W); if (t === null) return;
+      var tx = sv("text", { x: x(i), y: H - 8, "text-anchor": "middle" }); tx.textContent = t; svg.appendChild(tx);
+    });
+    var grupo = sv("g", { "class": calmo ? "" : "desenhar" });
+    cfg.series.forEach(function (s) {
+      var d = "", aberto = false;
+      if (s.tipo === "area") {
+        var topo = [], fundo = [];
+        s.valores.forEach(function (v, i) { topo.push(x(i) + "," + y(v)); fundo.unshift(x(i) + "," + y(s.base ? s.base[i] : 0)); });
+        grupo.appendChild(sv("polygon", { points: topo.concat(fundo).join(" "), fill: s.cor, "class": "area" }));
+        grupo.appendChild(sv("polyline", { points: topo.join(" "), fill: "none", stroke: COR.folha, "stroke-width": 2 }));
+        return;
+      }
+      s.valores.forEach(function (v, i) {
+        if (v === null) { aberto = false; return; }
+        d += (aberto ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); aberto = true;
+      });
+      var p = sv("path", { d: d, stroke: s.cor, "class": "serie" });
+      if (s.tracejado) p.setAttribute("stroke-dasharray", "5 4");
+      if (s.largura) p.setAttribute("stroke-width", s.largura);
+      grupo.appendChild(p);
+    });
+    svg.appendChild(grupo);
+    var mira = sv("line", { y1: m.t, y2: H - m.b, "class": "mira" }); svg.appendChild(mira);
+    var pontos = cfg.series.map(function (s) { var c = sv("circle", { r: 4.5, fill: s.cor, "class": "ponto" }); svg.appendChild(c); return c; });
+    alvo.appendChild(svg);
+
+    function marcar(i, cx, cy) {
+      alvo.classList.add("ativo");
+      mira.setAttribute("x1", x(i)); mira.setAttribute("x2", x(i));
+      var linhas = [cfg.dicaTitulo(i)];
+      cfg.series.forEach(function (s, k) {
+        var topoV = s.valores[i];
+        if (topoV === null) { pontos[k].setAttribute("cy", -99); return; }
+        pontos[k].setAttribute("cx", x(i)); pontos[k].setAttribute("cy", y(topoV));
+        var v = s.real ? s.real[i] : topoV;
+        linhas.push({ cor: s.cor, texto: s.nome + ": " + cfg.formatoY(v) });
+      });
+      if (cfg.dicaExtra) cfg.dicaExtra(i).forEach(function (l) { linhas.push(l); });
+      mostrarDica(linhas, cx, cy);
+    }
+    function porPonteiro(ev) {
+      var r = svg.getBoundingClientRect();
+      var px = (ev.clientX - r.left) * W / r.width;
+      var i = Math.round((px - m.l) / ((W - m.l - m.r) / Math.max(n - 1, 1)));
+      i = Math.max(0, Math.min(n - 1, i));
+      marcar(i, ev.clientX, r.top + y(maiorEm(i)) * r.height / H);
+    }
+    function maiorEm(i) { var v = 0; cfg.series.forEach(function (s) { if (s.valores[i] !== null && s.valores[i] > v) v = s.valores[i]; }); return v; }
+    svg.addEventListener("pointermove", porPonteiro);
+    svg.addEventListener("pointerdown", porPonteiro);
+    svg.addEventListener("pointerleave", function () { alvo.classList.remove("ativo"); esconderDica(); });
+    // teclado: setas andam pela série
+    alvo.tabIndex = 0;
+    var atual = -1;
+    alvo.onkeydown = function (ev) {
+      if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+      ev.preventDefault();
+      atual = Math.max(0, Math.min(n - 1, atual + (ev.key === "ArrowRight" ? 1 : -1)));
+      var r = svg.getBoundingClientRect();
+      marcar(atual, r.left + x(atual) * r.width / W, r.top + y(maiorEm(atual)) * r.height / H);
+    };
+    alvo.onblur = function () { alvo.classList.remove("ativo"); esconderDica(); atual = -1; };
+  }
+
+  // redesenha os SVG quando a largura muda (sem refazer se só a altura mudou)
+  var redesenhos = [], larguraAntes = window.innerWidth;
+  window.addEventListener("resize", function () {
+    if (window.innerWidth === larguraAntes) return; larguraAntes = window.innerWidth;
+    clearTimeout(window.__t); window.__t = setTimeout(function () { redesenhos.forEach(function (f) { f(); }); }, 150);
+  });
+
+  // ---------- assinatura: o dia em 24 horas ----------
+  (function relogio() {
+    var alvo = document.getElementById("faixa-horas");
+    var todas = D.curvas.todas, max = Math.max.apply(null, todas.map(function (c) { return c.media_total; }));
+    ["1", "0"].forEach(function (u) {
+      alvo.appendChild(el("span", "rot", u === "1" ? "Dia útil" : "Fim de semana e feriado"));
+      var ul = el("ul", "celulas"); ul.setAttribute("aria-label", "Aluguéis por hora, " + TIPO[u]);
+      todas.filter(function (c) { return String(c.dia_util) === u; }).forEach(function (c) {
+        var pico = D.picos.find(function (p) { return String(p.dia_util) === u && p.hora === c.hora; });
+        var li = el("li", "celula" + (pico && pico.pico ? " pico" : ""));
+        li.tabIndex = 0;
+        var forca = Math.pow(c.media_total / max, 0.8);
+        li.style.background = "color-mix(in srgb, var(--cobalto) " + Math.round(6 + 94 * forca) + "%, var(--folha))";
+        if (!calmo) li.style.animationDelay = (c.hora * 25) + "ms";
+        var linhas = [c.hora + "h, " + TIPO[u], "Média: " + num(c.media_total, 0) + " aluguéis", "p90: " + num(c.p90_total) + " · " + pct(c.pct_do_dia) + " do dia"];
+        if (pico && pico.pico) linhas.push("Hora de pico em 2012");
+        li.appendChild(el("span", "so-leitor", linhas.join(". ")));
+        ligarDica(li, linhas);
+        ul.appendChild(li);
+      });
+      alvo.appendChild(ul);
+    });
+    var eixo = el("ul", "eixo-horas"); eixo.setAttribute("aria-hidden", "true");
+    for (var h = 0; h < 24; h++) eixo.appendChild(el("li", null, h + "h"));
+    alvo.appendChild(eixo);
+  })();
+
+  // ---------- 1. curva por hora ----------
+  var estCurva = { tipo: "1", estacao: "todas" };
+  function linhasCurva(tipo, estacao) {
+    var fonte = estacao === "todas" ? D.curvas.todas : D.curvas.estacoes.filter(function (c) { return String(c.estacao) === estacao; });
+    return fonte.filter(function (c) { return String(c.dia_util) === tipo; }).sort(function (a, b) { return a.hora - b.hora; });
+  }
+  function desenharCurva() {
+    var c = linhasCurva(estCurva.tipo, estCurva.estacao), outro = linhasCurva(estCurva.tipo === "1" ? "0" : "1", estCurva.estacao);
+    var reg = c.map(function (r) { return r.media_registrados; }), tot = c.map(function (r) { return r.media_total; });
+    document.getElementById("curva-titulo").textContent = "Média de aluguéis por hora · " + TIPO[estCurva.tipo] + " · " + ESTACAO[estCurva.estacao];
+    document.getElementById("leg-outro").textContent = (estCurva.tipo === "1" ? "fim de semana e feriado" : "dia útil") + " (total, para comparar)";
+    graficoLinhas({
+      alvo: document.getElementById("graf-curva"),
+      rotulos: c.map(function (r) { return r.hora; }),
+      series: [
+        { nome: "registrados", cor: COR.cobalto, tipo: "area", valores: reg },
+        { nome: "casuais", cor: COR.laranja, tipo: "area", valores: tot, base: reg, real: c.map(function (r) { return r.media_casuais; }) },
+        { nome: TIPO[estCurva.tipo === "1" ? "0" : "1"] + " (total)", cor: COR.tinta, tracejado: true, valores: outro.map(function (r) { return r.media_total; }) }
+      ],
+      formatoY: function (v) { return num(v, 0); },
+      dicaTitulo: function (i) { return c[i].hora + "h · total " + num(c[i].media_total, 0); },
+      rotuloX: function (i, W) { return i % (W < 500 ? 6 : 3) === 0 ? c[i].hora + "h" : null; }
+    });
+    var pico = c.reduce(function (a, b) { return b.media_total > a.media_total ? b : a; });
+    var cas = c.reduce(function (s, r) { return s + r.media_casuais; }, 0), tt = c.reduce(function (s, r) { return s + r.media_total; }, 0);
+    var res = document.getElementById("curva-resumo"); res.textContent = "";
+    res.appendChild(document.createTextNode("Hora mais cheia: "));
+    res.appendChild(el("strong", null, pico.hora + "h, média de " + num(pico.media_total, 0) + " aluguéis"));
+    res.appendChild(document.createTextNode(". Casuais são " + pct(100 * cas / tt) + " dos aluguéis deste recorte (" + num(c[0].dias_observados) + " dias)."));
+  }
+  alternar(document.getElementById("tipo-dia"), function (v) { estCurva.tipo = v; desenharCurva(); });
+  document.getElementById("sel-estacao").addEventListener("change", function (e) { estCurva.estacao = e.target.value; desenharCurva(); });
+  redesenhos.push(desenharCurva);
+
+  // ---------- 2. usuários ----------
+  (function usuarios() {
+    var lista = document.getElementById("graf-usuarios");
+    var max = Math.max.apply(null, D.usuarios.map(function (u) { return u.media_dia_total; }));
+    D.usuarios.forEach(function (u) {
+      var li = el("li"), linha = el("div", "barra"); linha.tabIndex = 0;
+      var nome = u.dia_util === 1 ? "Dia útil" : "Fim de semana e feriado";
+      linha.appendChild(el("span", "barra-nome", nome + " (" + num(u.dias) + " dias)"));
+      var trilho = el("span", "barra-trilho");
+      var a = el("span", "barra-cheia parte"); a.style.width = (100 * u.media_dia_registrados / max) + "%";
+      var b = el("span", "barra-cheia parte laranja"); b.style.width = (100 * u.media_dia_casuais / max) + "%";
+      trilho.appendChild(a); trilho.appendChild(b); linha.appendChild(trilho);
+      linha.appendChild(el("span", "barra-valor", num(u.media_dia_total)));
+      var linhas = [nome, { cor: COR.cobalto, texto: "registrados: " + num(u.media_dia_registrados) + " por dia" }, { cor: COR.laranja, texto: "casuais: " + num(u.media_dia_casuais) + " por dia (" + pct(u.pct_casuais) + ")" }];
+      linha.appendChild(el("span", "so-leitor", ". Registrados " + num(u.media_dia_registrados) + ", casuais " + num(u.media_dia_casuais) + ", " + pct(u.pct_casuais) + " casuais"));
+      ligarDica(linha, linhas);
+      li.appendChild(linha); lista.appendChild(li);
+    });
+  })();
+
+  // ---------- 3. clima e temperatura ----------
+  function colunasSVG(alvo, itens, formato, titulo) {
+    // itens: [{rotulo, grupos:[{valor, cor, nome}], dica:[...]}]
+    alvo.textContent = "";
+    var W = Math.max(alvo.clientWidth, 280), H = W < 500 ? 230 : 280, m = { t: 22, r: 6, b: 30, l: 44 };
+    var maior = 0; itens.forEach(function (it) { it.grupos.forEach(function (g) { if (g.valor > maior) maior = g.valor; }); });
+    var e = escalaY(maior), y = function (v) { return H - m.b - v / e.max * (H - m.t - m.b); };
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H });
+    svg.appendChild(sv("title", {})).textContent = titulo;
+    for (var g = 0; g <= e.max + 1e-9; g += e.passo) {
+      svg.appendChild(sv("line", { x1: m.l, x2: W - m.r, y1: y(g), y2: y(g), "class": g === 0 ? "base-eixo" : "grade" }));
+      var tg = sv("text", { x: m.l - 6, y: y(g) + 4, "text-anchor": "end" }); tg.textContent = num(g); svg.appendChild(tg);
+    }
+    var largura = (W - m.l - m.r) / itens.length, ng = itens[0].grupos.length;
+    var barra = Math.min(largura * 0.78 / ng, 42);
+    itens.forEach(function (it, i) {
+      var cx = m.l + largura * (i + 0.5);
+      var grupo = sv("g", { tabindex: 0, role: "img", "aria-label": it.dica.join(". ") });
+      grupo.appendChild(sv("rect", { x: cx - largura / 2, y: m.t, width: largura, height: H - m.t - m.b, fill: "transparent" }));
+      it.grupos.forEach(function (gr, k) {
+        var x0 = cx - barra * ng / 2 - (ng - 1) + k * (barra + 2), h = Math.max(H - m.b - y(gr.valor), 1);
+        var r = sv("rect", { x: x0, y: y(gr.valor), width: barra, height: h, rx: 3, fill: gr.cor, "class": "coluna-svg" + (calmo ? "" : " desenhar") });
+        grupo.appendChild(r);
+      });
+      if (it.texto) { var tv = sv("text", { x: cx, y: y(Math.max.apply(null, it.grupos.map(function (g) { return g.valor; }))) - 6, "text-anchor": "middle", "font-weight": 700, fill: COR.tinta }); tv.textContent = it.texto; tv.style.fill = COR.tinta; grupo.appendChild(tv); }
+      var tx = sv("text", { x: cx, y: H - 10, "text-anchor": "middle" }); tx.textContent = it.rotulo; grupo.appendChild(tx);
+      ligarDica(grupo, it.dica);
+      svg.appendChild(grupo);
+    });
+    alvo.appendChild(svg);
+  }
+  var visaoClima = "clima";
+  function desenharClima() {
+    var alvo = document.getElementById("graf-clima"), titulo = document.getElementById("clima-titulo"), leg = document.getElementById("clima-legenda");
+    alvo.textContent = ""; leg.textContent = "";
+    function itemLeg(estilo, texto, cls) { var s = el("span"); var i = el("i", cls || ""); i.setAttribute("style", estilo); s.appendChild(i); s.appendChild(document.createTextNode(texto)); leg.appendChild(s); }
+    if (visaoClima === "clima") {
+      titulo.textContent = "Demanda contra o normal da mesma hora e tipo de dia (100 = normal)";
+      var ul = el("ul", "barras largas"); alvo.appendChild(ul);
+      D.clima.forEach(function (c) {
+        var li = el("li"), linha = el("div", "barra"); linha.tabIndex = 0;
+        linha.appendChild(el("span", "barra-nome", c.descricao));
+        var trilho = el("span", "barra-trilho");
+        var f = el("span", "barra-cheia" + (c.indice_vs_normal < 100 ? " abaixo" : "")); f.style.width = (100 * c.indice_vs_normal / 120) + "%";
+        var med = el("span", "barra-media"); med.style.left = (100 * 100 / 120) + "%";
+        trilho.appendChild(f); trilho.appendChild(med); linha.appendChild(trilho);
+        linha.appendChild(el("span", "barra-valor", num(c.indice_vs_normal, 1)));
+        var linhas = [c.descricao, num(c.horas) + " horas (" + pct(c.pct_horas) + " do período)", "Média de " + num(c.media_por_hora, 1) + " aluguéis por hora", "Índice " + num(c.indice_vs_normal, 1) + " (100 = normal da hora)"];
+        if (c.horas < 30) linhas.push("Poucas horas: número instável");
+        linha.appendChild(el("span", "so-leitor", ". " + linhas.slice(1).join(". ")));
+        ligarDica(linha, linhas);
+        li.appendChild(linha); ul.appendChild(li);
+      });
+      itemLeg("background: var(--cobalto)", "acima do normal");
+      itemLeg("background: var(--abaixo)", "abaixo do normal");
+      itemLeg("border-color: var(--tinta)", "normal da hora (100)", "tracejado");
+    } else {
+      titulo.textContent = "Média de aluguéis por dia, por faixa de temperatura média do dia (°C)";
+      var maiorT = Math.max.apply(null, D.temperatura.map(function (t) { return t.media_dia_total; }));
+      colunasSVG(alvo, D.temperatura.map(function (t) {
+        return {
+          rotulo: t.faixa_de + "-" + t.faixa_ate,
+          grupos: [{ valor: t.media_dia_total, cor: t.media_dia_total === maiorT ? COR.cobalto : COR.cinza }],
+          texto: alvo.clientWidth > 420 ? num(t.media_dia_total) : null,
+          dica: [t.faixa_de + " a " + t.faixa_ate + " °C", num(t.dias) + (t.dias === 1 ? " dia" : " dias"), "Média de " + num(t.media_dia_total) + " aluguéis por dia", "Casuais: " + num(t.media_dia_casuais) + " por dia"].concat(t.dias < 10 ? ["Poucos dias: número instável"] : [])
+        };
+      }), null, "Aluguéis por dia por faixa de temperatura");
+      itemLeg("background: var(--cobalto)", "faixa com a maior média");
+      itemLeg("background: var(--abaixo)", "demais faixas");
+    }
+  }
+  alternar(document.getElementById("visao-clima"), function (v) { visaoClima = v; desenharClima(); });
+  redesenhos.push(desenharClima);
+
+  // ---------- 4. crescimento mensal ----------
+  function desenharMensal() {
+    var por = {}; D.mensal.forEach(function (m) { (por[m.mes] = por[m.mes] || {})[m.ano] = m; });
+    var alvo = document.getElementById("graf-mensal");
+    colunasSVG(alvo, MESES.map(function (nome, i) {
+      var a = por[i + 1][2011], b = por[i + 1][2012];
+      return {
+        rotulo: nome,
+        grupos: [{ valor: a.alugueis, cor: COR.cinza }, { valor: b.alugueis, cor: COR.cobalto }],
+        texto: alvo.clientWidth > 560 ? "+" + num(b.variacao_pct, 0) + "%" : null,
+        dica: [nome, { cor: COR.cinza, texto: "2011: " + num(a.alugueis) }, { cor: COR.cobalto, texto: "2012: " + num(b.alugueis) }, "Variação: +" + pct(b.variacao_pct)]
+      };
+    }), null, "Aluguéis por mês");
+    alvo.querySelectorAll("g[aria-label]").forEach(function (g, i) {
+      var a = por[i + 1][2011], b = por[i + 1][2012];
+      g.setAttribute("aria-label", MESES[i] + ": 2011 " + num(a.alugueis) + ", 2012 " + num(b.alugueis) + ", variação de " + pct(b.variacao_pct));
+    });
+  }
+  redesenhos.push(desenharMensal);
+
+  // ---------- 5. previsão ----------
+  var selSemana = document.getElementById("sel-semana");
+  var semanas = [];
+  for (var s = 0; s + 7 <= D.teste.length; s += 7) semanas.push(s);
+  semanas.forEach(function (ini) {
+    var o = el("option", null, dataBR(D.teste[ini].d) + " a " + dataBR(D.teste[ini + 6].d)); o.value = ini; selSemana.appendChild(o);
+  });
+  // começa numa semana típica: a de erro do modelo mais perto do erro do semestre inteiro
+  var erroGeral = D.erro.find(function (e) { return e.nivel === "hora"; }).wape_modelo_tempo;
+  var tipica = 0, distancia = Infinity;
+  semanas.forEach(function (ini) {
+    var e = 0, t = 0;
+    for (var k = ini; k < ini + 7; k++) D.teste[k].r.forEach(function (v, h) { if (v !== null && D.teste[k].b[h] !== null) { e += Math.abs(v - D.teste[k].t[h]); t += v; } });
+    var dif = Math.abs(100 * e / t - erroGeral);
+    if (dif < distancia) { distancia = dif; tipica = ini; }
+  });
+  selSemana.value = tipica;
+  selSemana.options[semanas.indexOf(tipica)].textContent += " (semana típica)";
+  var visaoPrev = "dia";
+  function soma(lista) { var t = 0, ok = false; lista.forEach(function (v) { if (v !== null) { t += v; ok = true; } }); return ok ? t : null; }
+  function desenharPrev() {
+    var alvo = document.getElementById("graf-prev"), titulo = document.getElementById("prev-titulo"), res = document.getElementById("prev-resumo");
+    var real, base, mod, rotulos, tituloDica, rotX, er = 0, eb = 0, tot = 0;
+    if (visaoPrev === "dia") {
+      selSemana.disabled = true;
+      real = D.teste.map(function (d) { return soma(d.r); }); base = D.teste.map(function (d) { return soma(d.b); }); mod = D.teste.map(function (d) { return soma(d.t); });
+      rotulos = D.teste.map(function (d) { return d.d; });
+      titulo.textContent = "Aluguéis por dia, 2º semestre de 2012 (" + D.teste.length + " dias de teste)";
+      tituloDica = function (i) { return dataBR(D.teste[i].d) + "/2012 · " + (D.teste[i].u ? "dia útil" : "fim de semana ou feriado"); };
+      rotX = function (i) { var p = D.teste[i].d.split("-"); return p[2] === "01" ? MESES[+p[1] - 1] : null; };
+    } else {
+      selSemana.disabled = false;
+      var ini = +selSemana.value, dias = D.teste.slice(ini, ini + 7);
+      real = [], base = [], mod = [], rotulos = [];
+      dias.forEach(function (d) { for (var h = 0; h < 24; h++) { real.push(d.r[h]); base.push(d.b[h]); mod.push(d.t[h]); rotulos.push(d.d + " " + h); } });
+      titulo.textContent = "Aluguéis por hora, semana de " + dataBR(dias[0].d) + " a " + dataBR(dias[6].d);
+      tituloDica = function (i) { var d = dias[Math.floor(i / 24)]; return dataBR(d.d) + ", " + (i % 24) + "h"; };
+      rotX = function (i, W) { return i % 24 === 12 ? dataBR(dias[Math.floor(i / 24)].d).split(" ")[0] : null; };
+    }
+    real.forEach(function (v, i) { if (v !== null && base[i] !== null && mod[i] !== null) { er += Math.abs(v - mod[i]); eb += Math.abs(v - base[i]); tot += v; } });
+    graficoLinhas({
+      alvo: alvo, rotulos: rotulos,
+      series: [
+        { nome: "linha de base", cor: COR.laranja, tracejado: true, valores: base, largura: 1.6 },
+        { nome: "modelo com o tempo", cor: COR.cobalto, valores: mod },
+        { nome: "real", cor: COR.tinta, valores: real }
+      ],
+      formatoY: function (v) { return num(v, 0); },
+      dicaTitulo: tituloDica, rotuloX: rotX,
+      dicaExtra: function (i) { return real[i] === null ? [] : ["Erro do modelo: " + num(Math.abs(real[i] - mod[i]), 0)]; }
+    });
+    res.textContent = "";
+    res.appendChild(document.createTextNode("Neste recorte, o erro somado do modelo é "));
+    res.appendChild(el("strong", null, pct(100 * er / tot) + " da demanda"));
+    res.appendChild(document.createTextNode(", contra " + pct(100 * eb / tot) + " da linha de base. Use as setas do teclado no gráfico para andar ponto a ponto."));
+  }
+  alternar(document.getElementById("visao-prev"), function (v) { visaoPrev = v; desenharPrev(); });
+  selSemana.addEventListener("change", desenharPrev);
+  redesenhos.push(desenharPrev);
+
+  // ---------- 6. tabela de picos ----------
+  var tab = document.getElementById("tab-picos"), ord = { campo: "hora", asc: true }, tipoPico = "1";
+  function desenharPicos() {
+    var linhas = D.picos.filter(function (p) { return String(p.dia_util) === tipoPico; });
+    var max = Math.max.apply(null, linhas.map(function (p) { return p.p90; }));
+    var c = ord.campo, sinal = ord.asc ? 1 : -1;
+    linhas.sort(function (a, b) { return (a[c] - b[c]) * sinal; });
+    var corpo = tab.tBodies[0]; corpo.textContent = "";
+    linhas.forEach(function (p) {
+      var tr = el("tr", p.pico ? "linha-pico" : "");
+      var td0 = el("td", "num", p.hora + "h"); tr.appendChild(td0);
+      var td = el("td", "mini-barra", num(p.media));
+      if (p.pico) { td.appendChild(document.createTextNode(" ")); td.appendChild(el("span", "selo", "pico")); }
+      var t = el("span", "trilho"), f = el("span"); f.style.width = (100 * p.media / max) + "%";
+      var m = el("i"); m.style.left = (100 * p.p90 / max) + "%";
+      t.appendChild(f); t.appendChild(m); t.setAttribute("aria-hidden", "true"); td.appendChild(t); tr.appendChild(td);
+      tr.appendChild(el("td", "num", num(p.p90)));
+      tr.appendChild(el("td", "num", num(p.maximo)));
+      tr.appendChild(el("td", "num", num(p.vezes_a_media, 2)));
+      tr.appendChild(el("td", "num", p.posicao + "º"));
+      corpo.appendChild(tr);
+    });
+    tab.querySelectorAll("th[data-campo]").forEach(function (th) {
+      var ativo = th.dataset.campo === ord.campo;
+      if (ativo) th.setAttribute("aria-sort", ord.asc ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
+      th.querySelector(".seta").textContent = ativo ? (ord.asc ? "▲" : "▼") : "";
+    });
+  }
+  tab.querySelectorAll("th[data-campo]").forEach(function (th) {
+    th.querySelector("button").addEventListener("click", function () {
+      var campo = th.dataset.campo;
+      if (ord.campo === campo) ord.asc = !ord.asc; else { ord.campo = campo; ord.asc = campo === "hora" || campo === "posicao"; }
+      desenharPicos();
+    });
+  });
+  alternar(document.getElementById("tipo-pico"), function (v) { tipoPico = v; desenharPicos(); });
+
+  desenharCurva(); desenharClima(); desenharMensal(); desenharPrev(); desenharPicos();
+})();
+</script>
+</body>
+</html>

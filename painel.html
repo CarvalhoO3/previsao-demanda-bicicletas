@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demanda de bicicletas por hora: dá para prever amanhã? | Luan Carvalho</title>
+<meta name="description" content="Painel com 3.292.679 aluguéis da Capital Bikeshare (Washington, 2011 e 2012): curva por hora, clima, crescimento e previsão da demanda com erro medido.">
+<meta name="theme-color" content="#ECEEE9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='16' width='6' height='12' fill='%2318202D'/%3E%3Crect x='13' y='9' width='6' height='19' fill='%23F2C230'/%3E%3Crect x='22' y='4' width='6' height='24' fill='%2318202D'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
+<style>
+/* Mesma família visual do portfólio (carvalhoo3.github.io): papel frio, tinta grafite,
+   cobalto para ação e marca-texto amarelo só no dado que importa.
+   Detalhe próprio deste painel: o "relógio" de 24 horas no topo. */
+:root {
+  --papel: #ECEEE9;
+  --papel-2: #E1E5DE;
+  --folha: #F7F8F5;
+  --tinta: #18202D;
+  --grafite: #475163;
+  --linha: rgba(24, 32, 45, 0.16);
+  --linha-forte: rgba(24, 32, 45, 0.32);
+  --cobalto: #2B45D8;
+  --cobalto-escuro: #1F34AE;
+  --laranja: #D9822B;
+  --marca-texto: #F2C230;
+  --abaixo: #9AA3B2;
+
+  --fonte: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --texto: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --pequeno: 0.875rem;
+  --mini: 0.8125rem;
+  --titulo: clamp(1.75rem, 1.3rem + 2vw, 2.75rem);
+  --display: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  --numero: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+
+  --margem: clamp(1rem, 0.5rem + 2.6vw, 3rem);
+  --largura: 78rem;
+  --espaco-secao: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
+  --raio: 6px;
+
+  --saida: cubic-bezier(0.16, 1, 0.3, 1);
+  --rapido: 180ms;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+body {
+  margin: 0; background: var(--papel); color: var(--tinta);
+  font-family: var(--fonte); font-size: var(--texto); line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+/* números tabulares só nas tabelas (nesta fonte a pontuação fica larga) */
+td.num { font-variant-numeric: tabular-nums; }
+::selection { background: var(--marca-texto); color: var(--tinta); }
+a { color: var(--cobalto); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--cobalto-escuro); text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--cobalto); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; text-wrap: balance; }
+p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
+.pular { position: absolute; left: 1rem; top: -4rem; z-index: 30; background: var(--tinta); color: var(--papel); padding: 0.75rem 1rem; text-decoration: none; }
+.pular:focus { top: 1rem; color: var(--papel); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Cabeçalho */
+.cabecalho {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.4rem var(--margem);
+  background: color-mix(in srgb, var(--papel) 86%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linha);
+}
+.marca { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px; color: var(--tinta); text-decoration: none; font-weight: 700; white-space: nowrap; }
+.marca:hover { color: var(--tinta); }
+.marca small { font-size: 1em; font-weight: 500; color: var(--grafite); }
+.cabecalho nav ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.cabecalho nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.7rem; color: var(--tinta); text-decoration: none; font-size: var(--pequeno); font-weight: 550; }
+.cabecalho nav a:hover { color: var(--cobalto); text-decoration: underline; }
+.nav-secao { display: none; }
+@media (min-width: 52rem) { .nav-secao { display: list-item; } }
+@media (max-width: 24rem) { .marca small { display: none; } }
+
+.miolo { max-width: var(--largura); margin: 0 auto; padding: 0 var(--margem); }
+
+/* Topo */
+.topo { padding: clamp(2rem, 1.5rem + 3vw, 4rem) 0 0; }
+.sobrelinha { margin: 0 0 0.9rem; font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.topo h1 { font-size: var(--display); letter-spacing: -0.045em; line-height: 0.98; max-width: 21ch; margin-bottom: 1.1rem; }
+.lide { font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.3125rem); line-height: 1.45; max-width: 56ch; }
+.grifo {
+  background: linear-gradient(transparent 58%, var(--marca-texto) 58%, var(--marca-texto) 92%, transparent 92%);
+  padding: 0 0.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* Assinatura: o dia em 24 horas */
+.relogio { margin: 2.25rem 0 0; padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio); }
+.relogio h2 { font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem); letter-spacing: -0.02em; margin-bottom: 0.35rem; }
+.relogio > p { font-size: var(--pequeno); color: var(--grafite); margin-bottom: 1.1rem; }
+.faixa-horas { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.45rem 0.75rem; align-items: center; }
+.faixa-horas .rot { font-size: var(--mini); font-weight: 650; line-height: 1.2; }
+.celulas { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.celula { position: relative; height: 2.6rem; border-radius: 3px; background: var(--cobalto); transition: transform var(--rapido) var(--saida); animation: surgir 600ms var(--saida) both; }
+.celula:hover, .celula:focus-visible { transform: translateY(-2px); }
+.celula.pico::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 4px; border-radius: 2px; background: var(--marca-texto); box-shadow: 0 0 0 1px var(--tinta); }
+@keyframes surgir { from { opacity: 0; } to { opacity: 1; } }
+.eixo-horas { grid-column: 2; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); margin: 0.4rem 0 0; padding: 0; list-style: none; font-size: 0.6875rem; color: var(--grafite); }
+.eixo-horas li { text-align: center; }
+.eixo-horas li:not(:nth-child(3n+1)) { visibility: hidden; }
+@media (min-width: 48rem) { .eixo-horas li:not(:nth-child(3n+1)) { visibility: visible; } .eixo-horas li:nth-child(2n) { visibility: hidden; } }
+@media (min-width: 64rem) { .eixo-horas li:nth-child(2n) { visibility: visible; } }
+.relogio-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin: 1.25rem 0 0; font-size: var(--mini); color: var(--grafite); }
+.escala { display: inline-flex; align-items: center; gap: 0.5rem; }
+.escala i { display: inline-block; width: 6rem; height: 0.7rem; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--cobalto) 8%, var(--folha)), var(--cobalto)); }
+.escala-pico i { width: 1.4rem; height: 4px; background: var(--marca-texto); box-shadow: 0 0 0 1px var(--tinta); }
+@media (max-width: 30rem) { .faixa-horas { grid-template-columns: 1fr; } .eixo-horas { grid-column: 1; } .celula { height: 2rem; } }
+
+/* Indicadores */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); margin: 2rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--linha); }
+.indicadores li { display: grid; gap: 0.3rem; align-content: start; padding: 1.25rem 1.25rem 1.25rem 0; border-bottom: 1px solid var(--linha); }
+.ind-rotulo { font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.ind-valor { font-size: var(--numero); font-weight: 750; letter-spacing: -0.04em; line-height: 1; }
+.ind-valor small { font-size: 0.5em; letter-spacing: 0; font-weight: 600; margin-left: 0.15em; }
+.ind-contexto { font-size: var(--mini); color: var(--grafite); line-height: 1.45; max-width: 30ch; }
+
+/* Seções: pergunta e resposta à esquerda, a prova à direita */
+.secao { display: grid; gap: 1.25rem 2.5rem; padding-top: var(--espaco-secao); }
+.secao-cabeca .num { display: block; font-size: var(--pequeno); font-weight: 700; color: var(--cobalto); margin-bottom: 0.5rem; }
+.secao-cabeca h2 { font-size: var(--titulo); margin-bottom: 0.9rem; }
+.resposta { font-size: 1.0625rem; line-height: 1.5; max-width: 38ch; }
+.secao-cabeca .apoio { font-size: var(--pequeno); color: var(--grafite); max-width: 40ch; }
+@media (min-width: 62rem) {
+  .secao { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .secao-cabeca { position: sticky; top: 5rem; align-self: start; }
+}
+
+.painel { background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio); padding: clamp(1rem, 0.75rem + 1vw, 1.5rem); min-width: 0; }
+.painel-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1rem; }
+.painel-titulo { margin: 0 0 0.75rem; font-size: var(--pequeno); font-weight: 650; max-width: none; }
+.painel-titulo span { display: block; font-weight: 450; color: var(--grafite); }
+
+/* Controles */
+.alternar { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.alternar legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.chip {
+  min-height: 44px; padding: 0 0.75rem; border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--tinta) 40%, transparent); background: transparent; color: var(--tinta);
+  font: inherit; font-size: var(--mini); font-weight: 600; cursor: pointer;
+  transition: background-color var(--rapido) var(--saida), color var(--rapido) var(--saida), transform var(--rapido) var(--saida), border-color var(--rapido);
+}
+.chip:hover { border-color: var(--tinta); }
+.chip:active { transform: scale(0.97); }
+.chip[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.campo { display: grid; gap: 0.35rem; min-width: 0; }
+.campo label { font-size: var(--mini); font-weight: 650; color: var(--grafite); }
+select {
+  min-height: 44px; width: 100%; padding: 0 0.85rem;
+  font: inherit; font-size: 0.9375rem; color: var(--tinta);
+  background: var(--papel); border: 1.5px solid var(--linha-forte); border-radius: var(--raio);
+  transition: border-color var(--rapido);
+}
+select:hover { border-color: var(--tinta); }
+select:disabled { opacity: 0.55; }
+
+/* Gráficos em SVG desenhados no navegador */
+.grafico { position: relative; width: 100%; touch-action: pan-y; }
+.grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grafico text { font-family: var(--fonte); font-size: 11px; fill: var(--grafite); }
+.grafico .grade { stroke: var(--papel-2); stroke-width: 1; }
+.grafico .base-eixo { stroke: var(--linha-forte); stroke-width: 1; }
+.grafico .mira { stroke: var(--tinta); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0; }
+.grafico.ativo .mira { opacity: 0.6; }
+.grafico .ponto { stroke: var(--folha); stroke-width: 2; opacity: 0; }
+.grafico.ativo .ponto { opacity: 1; }
+.grafico .serie { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.grafico .area { transition: opacity var(--rapido); }
+.grafico rect.coluna-svg { transition: opacity var(--rapido); }
+.grafico rect.coluna-svg:hover { opacity: 0.8; }
+.grafico .desenhar { animation: desenhar 900ms var(--saida) both; }
+@keyframes desenhar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.resumo { margin: 0.75rem 0 0; font-size: var(--pequeno); color: var(--grafite); max-width: none; }
+.resumo strong { color: var(--tinta); }
+
+.legenda-media { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 1rem 0 0; font-size: var(--mini); color: var(--grafite); }
+.legenda-media span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.legenda-media i { display: inline-block; width: 0.9rem; height: 0.7rem; border-radius: 2px; }
+.legenda-media i.linha-leg { height: 0; border-top: 2.5px solid; border-radius: 0; width: 1.2rem; }
+.legenda-media i.tracejado { height: 0; border-top: 2px dashed; border-radius: 0; width: 1.2rem; }
+
+/* Barras horizontais em HTML (clima, usuários) */
+.barras { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.barra {
+  display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; gap: 0.15rem 0.75rem; align-items: center;
+  width: 100%; padding: 0.45rem 0.5rem; border-radius: 4px; transition: background-color var(--rapido);
+}
+.barra:hover, .barra:focus-visible { background: var(--papel-2); }
+.barra-nome { grid-column: 1 / -1; font-size: var(--mini); line-height: 1.3; }
+.barra-trilho { position: relative; height: 0.9rem; display: flex; gap: 2px; }
+.barra-cheia { height: 100%; border-radius: 0 3px 3px 0; background: var(--cobalto); transform-origin: left; transition: transform 520ms var(--saida); }
+.barra-cheia.parte { border-radius: 0; }
+.barra-cheia.parte:last-child { border-radius: 0 3px 3px 0; }
+.barra-cheia.abaixo { background: var(--abaixo); }
+.barra-cheia.laranja { background: var(--laranja); }
+.barra-media { position: absolute; top: -0.3rem; bottom: -0.3rem; width: 0; border-left: 2px dashed var(--tinta); }
+.barra-valor { font-size: var(--pequeno); font-weight: 700; text-align: right; white-space: nowrap; }
+@media (min-width: 40rem) {
+  .barras.largas .barra { grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr) 5.5rem; }
+  .barras.largas .barra-nome { grid-column: auto; text-align: right; }
+}
+
+/* Dica flutuante */
+.dica {
+  position: fixed; z-index: 40; left: 0; top: 0; pointer-events: none; max-width: min(18rem, calc(100vw - 2rem));
+  padding: 0.6rem 0.75rem; border-radius: var(--raio); background: var(--tinta); color: var(--papel);
+  font-size: var(--mini); line-height: 1.45; box-shadow: 0 8px 24px rgba(24, 32, 45, 0.22);
+  opacity: 0; transition: opacity 120ms;
+}
+.dica.visivel { opacity: 1; }
+.dica b { display: block; font-size: var(--pequeno); margin-bottom: 0.15rem; }
+.dica i { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 2px; margin-right: 0.4rem; box-shadow: 0 0 0 1px var(--papel); }
+
+/* Cartões de erro */
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.cartoes li { padding: 0.85rem 0.9rem; background: var(--papel); border-radius: 4px; }
+.cartoes li.destaque { box-shadow: inset 3px 0 0 var(--marca-texto); }
+.c-rotulo { display: block; font-size: var(--mini); color: var(--grafite); line-height: 1.3; }
+.c-valor { display: block; font-size: 1.5rem; font-weight: 750; letter-spacing: -0.03em; line-height: 1.2; margin: 0.2rem 0; }
+.c-geral { display: block; font-size: 0.75rem; color: var(--grafite); line-height: 1.4; }
+@media (max-width: 30rem) { .cartoes { grid-template-columns: 1fr 1fr; } }
+.controles-previsao { display: grid; gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
+@media (min-width: 44rem) { .controles-previsao { grid-template-columns: auto minmax(12rem, 22rem); justify-content: space-between; } }
+
+/* Tabelas: cabeçalho fixo, números à direita, rolagem própria */
+.tabela-rolagem { overflow: auto; max-height: 34rem; border: 1px solid var(--linha); border-radius: 4px; background: var(--folha); }
+table { width: 100%; border-collapse: collapse; font-size: var(--mini); }
+thead th { position: sticky; top: 0; z-index: 1; background: var(--papel-2); text-align: left; font-weight: 650; color: var(--grafite); line-height: 1.25; padding: 0; border-bottom: 1px solid var(--linha-forte); }
+th button { display: flex; align-items: center; gap: 0.3rem; width: 100%; min-height: 44px; padding: 0.35rem 0.55rem; text-align: inherit; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+th button:hover, th[aria-sort] button { color: var(--tinta); }
+th.th-simples { padding: 0.75rem 0.55rem; }
+th .seta { display: inline-block; width: 0.8em; font-size: 0.8em; }
+th.num, td.num { text-align: right; }
+th.num button { justify-content: flex-end; }
+td { padding: 0.5rem 0.55rem; border-bottom: 1px solid var(--linha); vertical-align: middle; white-space: nowrap; }
+tbody tr:hover { background: var(--papel); }
+tr.linha-pico td:first-child { box-shadow: inset 4px 0 0 var(--marca-texto); font-weight: 700; }
+td.mini-barra { min-width: 8rem; font-weight: 650; }
+.trilho { position: relative; display: block; height: 0.5rem; margin-top: 0.3rem; background: var(--papel-2); border-radius: 2px; }
+.trilho > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--cobalto); }
+.trilho > i { position: absolute; top: -3px; bottom: -3px; border-left: 2px solid var(--tinta); }
+.selo { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--marca-texto); color: var(--tinta); font-size: 0.75rem; font-weight: 700; }
+.nota-tabela { margin: 0.75rem 0 0; font-size: 0.75rem; color: var(--grafite); max-width: none; }
+details.ver-tabela { margin-top: 1.25rem; border-top: 1px solid var(--linha); }
+details.ver-tabela summary { display: flex; align-items: center; min-height: 44px; font-size: var(--pequeno); font-weight: 600; color: var(--cobalto); cursor: pointer; }
+details.ver-tabela summary:hover { text-decoration: underline; }
+
+/* Imagens de reserva: aparecem só sem JavaScript */
+.reserva-img { display: block; width: 100%; height: auto; border-radius: 4px; outline: 1px solid rgba(0, 0, 0, 0.1); outline-offset: -1px; }
+.com-js .reserva-img { display: none; }
+
+/* Como foi feito */
+.feito { display: grid; margin: 0; }
+.feito > div { display: grid; gap: 0.2rem 2rem; padding: 1rem 0; border-top: 1px solid var(--linha); }
+.feito > div:last-child { border-bottom: 1px solid var(--linha); }
+.feito dt { font-weight: 700; }
+.feito dd { margin: 0; color: var(--grafite); }
+@media (min-width: 40rem) { .feito > div { grid-template-columns: 9rem 1fr; } }
+.acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.15rem;
+  border: 1.5px solid var(--tinta); border-radius: 999px; color: var(--tinta); background: transparent;
+  font-weight: 600; font-size: var(--pequeno); text-decoration: none;
+  transition: background-color var(--rapido) var(--saida), color var(--rapido) var(--saida), transform var(--rapido) var(--saida);
+}
+.botao:hover { background: var(--tinta); color: var(--papel); text-decoration: none; }
+.botao:active { transform: scale(0.97); }
+.botao-principal { background: var(--cobalto); border-color: var(--cobalto); color: #fff; }
+.botao-principal:hover { background: var(--cobalto-escuro); border-color: var(--cobalto-escuro); color: #fff; }
+
+.rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; margin-top: var(--espaco-secao); padding: 1.5rem 0 2rem; border-top: 1px solid var(--linha); color: var(--grafite); font-size: var(--mini); }
+.rodape p { margin: 0; max-width: 70ch; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
+@media print {
+  .cabecalho, .alternar, .controles-previsao, .acoes { display: none; }
+  .tabela-rolagem { max-height: none; overflow: visible; }
+}
+</style>
+<noscript><style>.so-com-js { display: none !important; }</style></noscript>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="cabecalho">
+  <a class="marca" href="https://carvalhoo3.github.io/" aria-label="Luan Carvalho, voltar ao portfólio">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="16" width="6" height="12" fill="currentColor"/><rect x="13" y="9" width="6" height="19" fill="#F2C230"/><rect x="22" y="4" width="6" height="24" fill="currentColor"/></svg>
+    <span>Luan Carvalho <small>· portfólio</small></span>
+  </a>
+  <nav aria-label="Seções do painel">
+    <ul>
+      <li class="nav-secao"><a href="#curva">Curva por hora</a></li>
+      <li class="nav-secao"><a href="#previsao">Previsão</a></li>
+      <li class="nav-secao"><a href="#reposicao">Reposição</a></li>
+      <li class="nav-secao"><a href="#como-foi-feito">Como foi feito</a></li>
+      <li><a href="https://github.com/CarvalhoO3/previsao-demanda-bicicletas">Código</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo" class="miolo">
+  <section class="topo" aria-labelledby="titulo">
+    <p class="sobrelinha">Análise de dados · Capital Bikeshare, Washington · jan/2011 a dez/2012</p>
+    <h1 id="titulo">Quantas bicicletas a operação precisa por hora, e dá para prever amanhã?</h1>
+    <p class="lide">Analisei 3.292.679 aluguéis de bicicletas compartilhadas em 2 anos. Às 17h de dia útil a demanda passou de <span class="grifo">886 aluguéis em 1 de cada 10 dias</span> de 2012. Para prever o dia seguinte, repetir a semana anterior errou 17,3%; uma regressão com o tempo do dia errou 16,8%, e sem o tempo, 28,9%.</p>
+
+    <div class="relogio" role="group" aria-labelledby="relogio-titulo">
+      <h2 id="relogio-titulo">O dia em 24 horas</h2>
+      <p>Média de aluguéis em cada hora, nos dois anos. Quanto mais escuro, mais bicicletas saem. O traço amarelo marca as horas de pico de 2012.</p>
+      <div class="faixa-horas so-com-js" id="faixa-horas"></div>
+      <div class="relogio-legenda so-com-js">
+        <span class="escala"><i aria-hidden="true"></i>poucos → muitos aluguéis</span>
+        <span class="escala escala-pico"><i aria-hidden="true"></i>hora de pico (2 vezes a média das horas ou mais)</span>
+      </div>
+      <img class="reserva-img" src="graficos/curva_por_hora.png" alt="Curva de aluguéis por hora em dia útil e fim de semana" loading="lazy">
+    </div>
+
+    <ul class="indicadores" aria-label="Indicadores do período">
+      <li><span class="ind-rotulo">Aluguéis em 2 anos</span><span class="ind-valor">3,29<small>milhões</small></span><span class="ind-contexto">81,2% feitos por assinantes (registrados); o resto, por usuários casuais.</span></li>
+      <li><span class="ind-rotulo">Crescimento 2011 → 2012</span><span class="ind-valor">+64,9<small>%</small></span><span class="ind-contexto">De 1,24 milhão para 2,05 milhões aluguéis. Todo mês de 2012 superou o mesmo mês de 2011.</span></li>
+      <li><span class="ind-rotulo">Hora mais cheia, dia útil (2012)</span><span class="ind-valor">886<small>no p90</small></span><span class="ind-contexto">Às 17h a média foi 656; em 1 de cada 10 dias passou de 886.</span></li>
+      <li><span class="ind-rotulo">Erro da previsão do dia</span><span class="ind-valor">16,8<small>%</small></span><span class="ind-contexto">Modelo com o tempo do dia. Repetir a semana anterior erra 17,3%; o modelo sem o tempo, 28,9%.</span></li>
+      <li><span class="ind-rotulo">Chuva fraca</span><span class="ind-valor">−42,4<small>%</small></span><span class="ind-contexto">Demanda contra o normal da mesma hora. Chuva ou neve fraca em 8,2% das horas.</span></li>
+    </ul>
+  </section>
+
+  <section class="secao" id="curva" aria-labelledby="s1">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 1</span>
+      <h2 id="s1">Como a demanda se espalha pelo dia?</h2>
+      <p class="resposta">Dia útil tem dois picos de trabalho, <strong>8h</strong> e <strong>17h</strong>. No fim de semana e feriado a curva vira um morro só, com pico às <strong>13h</strong>.</p>
+      <p class="apoio so-com-js">Escolha o tipo de dia e a estação. A linha tracejada é o outro tipo de dia, para comparar.</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="tipo-dia">
+          <legend>Tipo de dia</legend>
+          <button type="button" class="chip" data-valor="1" aria-pressed="true">Dia útil</button>
+          <button type="button" class="chip" data-valor="0" aria-pressed="false">Fim de semana e feriado</button>
+        </fieldset>
+        <div class="campo">
+          <label for="sel-estacao">Estação do ano</label>
+          <select id="sel-estacao">
+            <option value="todas">Todas (ano inteiro)</option>
+            <option value="1">Primavera</option>
+            <option value="2">Verão</option>
+            <option value="3">Outono</option>
+            <option value="4">Inverno</option>
+          </select>
+        </div>
+      </div>
+      <p class="painel-titulo so-com-js" id="curva-titulo"></p>
+      <div class="grafico so-com-js" id="graf-curva" role="img" aria-describedby="curva-resumo"></div>
+      <div class="legenda-media so-com-js">
+        <span><i style="background: var(--cobalto)"></i>registrados (assinantes)</span>
+        <span><i style="background: var(--laranja)"></i>casuais (avulsos)</span>
+        <span><i class="tracejado" style="border-color: var(--tinta)"></i><span id="leg-outro">fim de semana e feriado (total)</span></span>
+      </div>
+      <p class="resumo so-com-js" id="curva-resumo" aria-live="polite"></p>
+      <img class="reserva-img" src="graficos/curva_por_hora.png" alt="Curva de aluguéis por hora em dia útil e fim de semana" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="usuarios" aria-labelledby="s2">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 2</span>
+      <h2 id="s2">Quem pedala em cada tipo de dia?</h2>
+      <p class="resposta">Os casuais são <strong>13,2%</strong> dos aluguéis em dia útil e <strong>31,7%</strong> no fim de semana: o pico de trabalho é do assinante, o de lazer tem muito mais avulso.</p>
+      <p class="apoio">Média de 607 casuais por dia útil contra 1.371 no fim de semana ou feriado.</p>
+    </div>
+    <div class="painel">
+      <p class="painel-titulo so-com-js">Média de aluguéis por dia<span>Parte azul: registrados. Parte laranja: casuais. Passe o mouse ou toque para ver os números.</span></p>
+      <ul class="barras largas so-com-js" id="graf-usuarios"></ul>
+      <div class="legenda-media so-com-js">
+        <span><i style="background: var(--cobalto)"></i>registrados</span>
+        <span><i style="background: var(--laranja)"></i>casuais</span>
+      </div>
+      <img class="reserva-img" src="graficos/usuarios_por_tipo_de_dia.png" alt="Média de aluguéis por dia por tipo de usuário" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="clima" aria-labelledby="s3">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 3</span>
+      <h2 id="s3">Quanto o tempo muda a demanda?</h2>
+      <p class="resposta">Com chuva fraca, a hora fica em <strong>57,6%</strong> do normal. Dias de 25 a 30 °C têm a maior média, 5.718 aluguéis.</p>
+      <p class="apoio">O clima é comparado com a média da mesma hora e tipo de dia, para a chuva da madrugada não parecer mais leve do que é. Chuva forte aparece em só 3 horas: pouca base para conclusão.</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="visao-clima">
+          <legend>Visão</legend>
+          <button type="button" class="chip" data-valor="clima" aria-pressed="true">Clima</button>
+          <button type="button" class="chip" data-valor="temperatura" aria-pressed="false">Temperatura</button>
+        </fieldset>
+      </div>
+      <p class="painel-titulo so-com-js" id="clima-titulo"></p>
+      <div id="graf-clima" class="so-com-js"></div>
+      <div class="legenda-media so-com-js" id="clima-legenda"></div>
+      <img class="reserva-img" src="graficos/clima_e_temperatura.png" alt="Demanda por clima e por faixa de temperatura" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="crescimento" aria-labelledby="s4">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 4</span>
+      <h2 id="s4">Quanto a operação cresceu?</h2>
+      <p class="resposta">De 1,24 milhão para 2,05 milhões aluguéis: <strong>+64,9%</strong>. A alta mês a mês foi de 41,3% (jun) a 157,4% (mar).</p>
+      <p class="apoio">Por isso o modelo de previsão leva uma tendência: sem ela, ele preveria 2012 com o nível de 2011.</p>
+    </div>
+    <div class="painel">
+      <p class="painel-titulo so-com-js">Aluguéis por mês<span>Passe o mouse ou toque num mês para ver a variação.</span></p>
+      <div class="grafico so-com-js" id="graf-mensal" role="img" aria-label="Aluguéis por mês em 2011 e 2012"></div>
+      <div class="legenda-media so-com-js">
+        <span><i style="background: var(--abaixo)"></i>2011</span>
+        <span><i style="background: var(--cobalto)"></i>2012</span>
+      </div>
+      <img class="reserva-img" src="graficos/crescimento_mensal.png" alt="Aluguéis por mês em 2011 e 2012" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="previsao" aria-labelledby="s5">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 5</span>
+      <h2 id="s5">Dá para prever a demanda de amanhã?</h2>
+      <p class="resposta">Repetir a semana anterior já erra só <strong>17,3%</strong> no total do dia. A regressão só fica à frente quando sabe o tempo do dia: <strong>16,8%</strong> no dia e 22,8% hora a hora, contra 24,8% da semana anterior. Sem o tempo, ela erra 28,9% no dia.</p>
+      <p class="apoio">Treino com 2011 e o 1º semestre de 2012; teste no 2º semestre de 2012, que o modelo nunca viu. A regressão linear usa hora, tipo de dia, dia da semana, clima, temperatura, umidade e tendência. As duas versões previram demanda acima da real (soma do teste: +14,2% com o tempo e +26,9% sem ele), porque a tendência supõe que o crescimento de 2011 continua. A semana anterior ficou em +2,9%.</p>
+    </div>
+    <div class="painel">
+      <ul class="cartoes" id="cartoes-erro" aria-label="Erro no período de teste">
+        <li class="destaque"><span class="c-rotulo">Modelo com o tempo, por dia</span><span class="c-valor">1.010</span><span class="c-geral">aluguéis (WAPE 16,8%)</span></li>
+        <li><span class="c-rotulo">Linha de base, por dia</span><span class="c-valor">1.036</span><span class="c-geral">aluguéis (WAPE 17,3%)</span></li>
+        <li class="destaque"><span class="c-rotulo">Modelo com o tempo, por hora</span><span class="c-valor">58,2</span><span class="c-geral">bicicletas (WAPE 22,8%)</span></li>
+        <li><span class="c-rotulo">Linha de base, por hora</span><span class="c-valor">63,2</span><span class="c-geral">bicicletas (WAPE 24,8%)</span></li>
+      </ul>
+      <div class="controles-previsao so-com-js">
+        <fieldset class="alternar" id="visao-prev">
+          <legend>Visão da previsão</legend>
+          <button type="button" class="chip" data-valor="dia" aria-pressed="true">Dia a dia (6 meses)</button>
+          <button type="button" class="chip" data-valor="hora" aria-pressed="false">Hora a hora (1 semana)</button>
+        </fieldset>
+        <div class="campo">
+          <label for="sel-semana">Semana</label>
+          <select id="sel-semana" disabled></select>
+        </div>
+      </div>
+      <p class="painel-titulo so-com-js" id="prev-titulo"></p>
+      <div class="grafico so-com-js" id="graf-prev" role="img" aria-describedby="prev-resumo"></div>
+      <div class="legenda-media so-com-js">
+        <span><i class="linha-leg" style="border-color: var(--tinta)"></i>real</span>
+        <span><i class="linha-leg" style="border-color: var(--cobalto)"></i>modelo com o tempo do dia</span>
+        <span><i class="tracejado" style="border-color: var(--laranja)"></i>linha de base (semana anterior)</span>
+      </div>
+      <p class="resumo so-com-js" id="prev-resumo" aria-live="polite"></p>
+      <img class="reserva-img" src="graficos/real_x_previsto.png" alt="Aluguéis por dia no período de teste: real, modelos e linha de base" loading="lazy">
+      <details class="ver-tabela">
+        <summary>Ver as métricas de erro em tabela</summary>
+        <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de erros, com rolagem">
+          <table>
+            <caption class="so-leitor">Erro da linha de base e dos modelos no período de teste</caption>
+            <thead><tr><th scope="col" class="th-simples">Medida</th><th scope="col" class="num th-simples">Linha de base</th><th scope="col" class="num th-simples">Modelo com o tempo</th><th scope="col" class="num th-simples">Modelo sem o tempo</th></tr></thead>
+            <tbody>
+              <tr><td>MAE por hora (bicicletas)</td><td class="num">63,2</td><td class="num">58,2</td><td class="num">81,7</td></tr>
+              <tr><td>WAPE por hora</td><td class="num">24,8%</td><td class="num">22,8%</td><td class="num">32,1%</td></tr>
+              <tr><td>MAPE por hora</td><td class="num">56,4%</td><td class="num">44,1%</td><td class="num">67,9%</td></tr>
+              <tr><td>MAE por dia (aluguéis)</td><td class="num">1.036</td><td class="num">1.010</td><td class="num">1.734</td></tr>
+              <tr><td>WAPE por dia</td><td class="num">17,3%</td><td class="num">16,8%</td><td class="num">28,9%</td></tr>
+              <tr><td>MAPE por dia</td><td class="num">32,2%</td><td class="num">26,5%</td><td class="num">49,4%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="nota-tabela">4.337 horas e 184 dias comparados (horas sem registro na semana anterior ficam fora). WAPE = soma dos erros dividida pela soma da demanda. O MAPE fica alto por causa das horas de madrugada, com 1 ou 2 aluguéis.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="secao" id="reposicao" aria-labelledby="s6">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 6</span>
+      <h2 id="s6">Em que horas é preciso repor bicicletas?</h2>
+      <p class="resposta">Em 2012, nas horas de pico: <strong>8h, 17h e 18h</strong> em dia útil e <strong>12h, 13h e 14h</strong> no fim de semana. Às 17h de dia útil, planejar para 886 aluguéis cobre 9 de cada 10 dias.</p>
+      <p class="apoio">O p90 é o número que só 1 em cada 10 dias passa. Planejar só pela média deixa sem cobertura os dias que ficam acima dela.</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="tipo-pico">
+          <legend>Tipo de dia da tabela</legend>
+          <button type="button" class="chip" data-valor="1" aria-pressed="true">Dia útil</button>
+          <button type="button" class="chip" data-valor="0" aria-pressed="false">Fim de semana e feriado</button>
+        </fieldset>
+      </div>
+      <div class="tabela-rolagem so-com-js" tabindex="0" role="region" aria-label="Demanda por hora em 2012, com rolagem">
+        <table id="tab-picos">
+          <caption class="so-leitor">Aluguéis por hora em 2012 para o tipo de dia escolhido. Use os botões do cabeçalho para ordenar.</caption>
+          <thead><tr>
+            <th scope="col" class="num" data-campo="hora"><button type="button">Hora<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" data-campo="media"><button type="button">Média<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="p90"><button type="button">p90<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="maximo"><button type="button">Máximo<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="vezes_a_media"><button type="button">Vezes a média<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="posicao"><button type="button">Posição<span class="seta" aria-hidden="true"></span></button></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="nota-tabela so-com-js">Aluguéis iniciados por hora em 2012. A faixa amarela marca hora de pico (média de 2 vezes a média das horas daquele tipo de dia ou mais). O traço na barra da média marca o p90.</p>
+      <noscript><p class="nota-tabela">Horas de pico em 2012: 8h, 17h e 18h (dia útil) e 12h, 13h e 14h (fim de semana e feriado). Às 17h de dia útil: média 656, p90 886, máximo 976.</p></noscript>
+    </div>
+  </section>
+
+  <section class="secao" id="como-foi-feito" aria-labelledby="s7">
+    <div class="secao-cabeca">
+      <span class="num">Método</span>
+      <h2 id="s7">Como foi feito</h2>
+      <p class="apoio">Os números desta página saem dos arquivos em resultados/, gerados por consultas SQL e pelo modelo que o analise.py roda.</p>
+    </div>
+    <div>
+      <dl class="feito">
+        <div><dt>Fonte</dt><dd><a href="https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset">Bike Sharing Dataset</a> do UCI Machine Learning Repository: dados da Capital Bikeshare (Washington, EUA) somados por hora e por dia, com clima. Fanaee-T e Gama (2013), Progress in Artificial Intelligence.</dd></div>
+        <div><dt>Licença</dt><dd>Creative Commons Atribuição 4.0 (CC BY 4.0), conforme a <a href="https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset">página do conjunto na UCI</a>.</dd></div>
+        <div><dt>Período</dt><dd>jan/2011 a dez/2012: 17.379 horas com registro em 731 dias. Faltam 165 horas no relógio, parte delas em dia de tempestade, como 29/10/2012 (furacão Sandy).</dd></div>
+        <div><dt>Previsão</dt><dd>Linha de base: a mesma hora 7 dias antes, em SQL. Modelo: regressão linear (mínimos quadrados, numpy) em duas versões, com o tempo observado do dia e sem ele (no lugar do tempo, a média do mesmo mês e hora no treino). A forma (demanda direta ou logaritmo) foi escolhida numa validação no 1º semestre de 2012, antes de olhar o teste: na versão com o tempo, WAPE de 18,7% em log contra 32,3% na demanda direta.</dd></div>
+        <div><dt>Cuidados</dt><dd>A versão com o tempo usa o clima que de fato aconteceu; na vida real seria a previsão do tempo, então o erro dela tende a ser um pouco maior. A base conta aluguéis iniciados por hora, não bicicletas paradas em cada estação. A temperatura vem dividida por 41 na base e foi convertida para °C. Os números mostram associação, não causa.</dd></div>
+      </dl>
+      <div class="acoes">
+        <a class="botao botao-principal" href="https://github.com/CarvalhoO3/previsao-demanda-bicicletas">Ver o código no GitHub</a>
+        <a class="botao" href="https://carvalhoo3.github.io/">Voltar ao portfólio</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="rodape">
+    <p>Fonte: UCI Machine Learning Repository, Bike Sharing Dataset (Fanaee-T e Gama, 2013), licença CC BY 4.0. Análise de dados históricos.</p>
+    <p>Luan Carvalho · SQL (SQLite) · Python (pandas, numpy, matplotlib)</p>
+  </footer>
+</main>
+
+<div class="dica" id="dica" aria-hidden="true"></div>
+
+<script id="dados" type="application/json">{"curvas":{"todas":[{"dia_util":1,"hora":0,"media_total":36.8,"media_registrados":29.6,"media_casuais":7.1,"p90_total":65,"pct_do_dia":0.8,"dias_observados":496},{"dia_util":1,"hora":1,"media_total":16.6,"media_registrados":12.8,"media_casuais":3.7,"p90_total":30,"pct_do_dia":0.4,"dias_observados":494},{"dia_util":1,"hora":2,"media_total":8.7,"media_registrados":6.5,"media_casuais":2.1,"p90_total":17,"pct_do_dia":0.2,"dias_observados":487},{"dia_util":1,"hora":3,"media_total":4.9,"media_registrados":4.0,"media_casuais":0.9,"p90_total":9,"pct_do_dia":0.1,"dias_observados":470},{"dia_util":1,"hora":4,"media_total":5.4,"media_registrados":4.7,"media_casuais":0.8,"p90_total":10,"pct_do_dia":0.1,"dias_observados":470},{"dia_util":1,"hora":5,"media_total":24.9,"media_registrados":23.6,"media_casuais":1.3,"p90_total":41,"pct_do_dia":0.5,"dias_observados":495},{"dia_util":1,"hora":6,"media_total":102.5,"media_registrados":98.2,"media_casuais":4.3,"p90_total":165,"pct_do_dia":2.2,"dias_observados":496},{"dia_util":1,"hora":7,"media_total":290.6,"media_registrados":278.4,"media_casuais":12.2,"p90_total":486,"pct_do_dia":6.3,"dias_observados":496},{"dia_util":1,"hora":8,"media_total":477.0,"media_registrados":454.7,"media_casuais":22.3,"p90_total":719,"pct_do_dia":10.3,"dias_observados":496},{"dia_util":1,"hora":9,"media_total":241.5,"media_registrados":217.2,"media_casuais":24.3,"p90_total":357,"pct_do_dia":5.2,"dias_observados":496},{"dia_util":1,"hora":10,"media_total":135.4,"media_registrados":104.2,"media_casuais":31.2,"p90_total":210,"pct_do_dia":2.9,"dias_observados":496},{"dia_util":1,"hora":11,"media_total":158.2,"media_registrados":120.6,"media_casuais":37.6,"p90_total":251,"pct_do_dia":3.4,"dias_observados":496},{"dia_util":1,"hora":12,"media_total":200.8,"media_registrados":159.5,"media_casuais":41.4,"p90_total":316,"pct_do_dia":4.4,"dias_observados":497},{"dia_util":1,"hora":13,"media_total":198.4,"media_registrados":155.9,"media_casuais":42.6,"p90_total":313,"pct_do_dia":4.3,"dias_observados":498},{"dia_util":1,"hora":14,"media_total":183.6,"media_registrados":137.7,"media_casuais":45.9,"p90_total":285,"pct_do_dia":4.0,"dias_observados":498},{"dia_util":1,"hora":15,"media_total":201.3,"media_registrados":155.0,"media_casuais":46.3,"p90_total":319,"pct_do_dia":4.4,"dias_observados":498},{"dia_util":1,"hora":16,"media_total":293.1,"media_registrados":244.8,"media_casuais":48.3,"p90_total":467,"pct_do_dia":6.4,"dias_observados":499},{"dia_util":1,"hora":17,"media_total":525.3,"media_registrados":468.4,"media_casuais":56.9,"p90_total":845,"pct_do_dia":11.4,"dias_observados":499},{"dia_util":1,"hora":18,"media_total":492.2,"media_registrados":441.8,"media_casuais":50.5,"p90_total":812,"pct_do_dia":10.7,"dias_observados":498},{"dia_util":1,"hora":19,"media_total":348.4,"media_registrados":307.4,"media_casuais":41.0,"p90_total":580,"pct_do_dia":7.6,"dias_observados":498},{"dia_util":1,"hora":20,"media_total":249.7,"media_registrados":218.3,"media_casuais":31.4,"p90_total":427,"pct_do_dia":5.4,"dias_observados":498},{"dia_util":1,"hora":21,"media_total":186.3,"media_registrados":161.7,"media_casuais":24.6,"p90_total":307,"pct_do_dia":4.0,"dias_observados":498},{"dia_util":1,"hora":22,"media_total":138.4,"media_registrados":118.8,"media_casuais":19.6,"p90_total":232,"pct_do_dia":3.0,"dias_observados":498},{"dia_util":1,"hora":23,"media_total":88.7,"media_registrados":75.3,"media_casuais":13.4,"p90_total":161,"pct_do_dia":1.9,"dias_observados":498},{"dia_util":0,"hora":0,"media_total":90.8,"media_registrados":74.2,"media_casuais":16.6,"p90_total":153,"pct_do_dia":2.1,"dias_observados":230},{"dia_util":0,"hora":1,"media_total":69.5,"media_registrados":57.0,"media_casuais":12.5,"p90_total":121,"pct_do_dia":1.6,"dias_observados":230},{"dia_util":0,"hora":2,"media_total":53.2,"media_registrados":42.8,"media_casuais":10.4,"p90_total":90,"pct_do_dia":1.2,"dias_observados":228},{"dia_util":0,"hora":3,"media_total":25.8,"media_registrados":19.3,"media_casuais":6.5,"p90_total":47,"pct_do_dia":0.6,"dias_observados":227},{"dia_util":0,"hora":4,"media_total":8.3,"media_registrados":6.0,"media_casuais":2.3,"p90_total":16,"pct_do_dia":0.2,"dias_observados":227},{"dia_util":0,"hora":5,"media_total":8.7,"media_registrados":7.0,"media_casuais":1.7,"p90_total":16,"pct_do_dia":0.2,"dias_observados":222},{"dia_util":0,"hora":6,"media_total":18.7,"media_registrados":14.9,"media_casuais":3.8,"p90_total":36,"pct_do_dia":0.4,"dias_observados":229},{"dia_util":0,"hora":7,"media_total":43.4,"media_registrados":34.8,"media_casuais":8.6,"p90_total":76,"pct_do_dia":1.0,"dias_observados":231},{"dia_util":0,"hora":8,"media_total":105.7,"media_registrados":85.2,"media_casuais":20.4,"p90_total":181,"pct_do_dia":2.4,"dias_observados":231},{"dia_util":0,"hora":9,"media_total":171.6,"media_registrados":126.6,"media_casuais":45.0,"p90_total":293,"pct_do_dia":4.0,"dias_observados":231},{"dia_util":0,"hora":10,"media_total":255.9,"media_registrados":176.6,"media_casuais":79.3,"p90_total":434,"pct_do_dia":5.9,"dias_observados":231},{"dia_util":0,"hora":11,"media_total":315.3,"media_registrados":208.7,"media_casuais":106.7,"p90_total":528,"pct_do_dia":7.3,"dias_observados":231},{"dia_util":0,"hora":12,"media_total":366.3,"media_registrados":240.0,"media_casuais":126.2,"p90_total":615,"pct_do_dia":8.5,"dias_observados":231},{"dia_util":0,"hora":13,"media_total":372.7,"media_registrados":236.3,"media_casuais":136.4,"p90_total":638,"pct_do_dia":8.6,"dias_observados":231},{"dia_util":0,"hora":14,"media_total":364.6,"media_registrados":225.1,"media_casuais":139.6,"p90_total":612,"pct_do_dia":8.4,"dias_observados":231},{"dia_util":0,"hora":15,"media_total":358.8,"media_registrados":222.3,"media_casuais":136.5,"p90_total":596,"pct_do_dia":8.3,"dias_observados":231},{"dia_util":0,"hora":16,"media_total":352.7,"media_registrados":224.1,"media_casuais":128.6,"p90_total":591,"pct_do_dia":8.1,"dias_observados":231},{"dia_util":0,"hora":17,"media_total":323.5,"media_registrados":211.7,"media_casuais":111.8,"p90_total":560,"pct_do_dia":7.5,"dias_observados":231},{"dia_util":0,"hora":18,"media_total":281.1,"media_registrados":196.8,"media_casuais":84.2,"p90_total":491,"pct_do_dia":6.5,"dias_observados":230},{"dia_util":0,"hora":19,"media_total":231.7,"media_registrados":166.1,"media_casuais":65.5,"p90_total":406,"pct_do_dia":5.3,"dias_observados":230},{"dia_util":0,"hora":20,"media_total":174.7,"media_registrados":128.0,"media_casuais":46.8,"p90_total":314,"pct_do_dia":4.0,"dias_observados":230},{"dia_util":0,"hora":21,"media_total":142.1,"media_registrados":105.9,"media_casuais":36.1,"p90_total":251,"pct_do_dia":3.3,"dias_observados":230},{"dia_util":0,"hora":22,"media_total":116.1,"media_registrados":88.0,"media_casuais":28.1,"p90_total":209,"pct_do_dia":2.7,"dias_observados":230},{"dia_util":0,"hora":23,"media_total":85.9,"media_registrados":66.8,"media_casuais":19.1,"p90_total":162,"pct_do_dia":2.0,"dias_observados":230}],"estacoes":[{"estacao":1,"dia_util":1,"hora":0,"dias_observados":117,"media_total":18.9,"media_registrados":16.4,"media_casuais":2.5},{"estacao":1,"dia_util":1,"hora":1,"dias_observados":117,"media_total":8.8,"media_registrados":7.5,"media_casuais":1.2},{"estacao":1,"dia_util":1,"hora":2,"dias_observados":111,"media_total":4.9,"media_registrados":3.9,"media_casuais":1.0},{"estacao":1,"dia_util":1,"hora":3,"dias_observados":98,"media_total":2.8,"media_registrados":2.5,"media_casuais":0.4},{"estacao":1,"dia_util":1,"hora":4,"dias_observados":96,"media_total":2.4,"media_registrados":2.1,"media_casuais":0.3},{"estacao":1,"dia_util":1,"hora":5,"dias_observados":117,"media_total":13.8,"media_registrados":13.5,"media_casuais":0.3},{"estacao":1,"dia_util":1,"hora":6,"dias_observados":118,"media_total":58.5,"media_registrados":57.1,"media_casuais":1.4},{"estacao":1,"dia_util":1,"hora":7,"dias_observados":118,"media_total":166.3,"media_registrados":161.4,"media_casuais":4.8},{"estacao":1,"dia_util":1,"hora":8,"dias_observados":118,"media_total":332.1,"media_registrados":322.4,"media_casuais":9.7},{"estacao":1,"dia_util":1,"hora":9,"dias_observados":118,"media_total":184.1,"media_registrados":173.8,"media_casuais":10.3},{"estacao":1,"dia_util":1,"hora":10,"dias_observados":118,"media_total":89.1,"media_registrados":76.6,"media_casuais":12.5},{"estacao":1,"dia_util":1,"hora":11,"dias_observados":118,"media_total":99.8,"media_registrados":83.5,"media_casuais":16.3},{"estacao":1,"dia_util":1,"hora":12,"dias_observados":119,"media_total":126.9,"media_registrados":109.0,"media_casuais":17.9},{"estacao":1,"dia_util":1,"hora":13,"dias_observados":119,"media_total":127.6,"media_registrados":108.9,"media_casuais":18.7},{"estacao":1,"dia_util":1,"hora":14,"dias_observados":119,"media_total":113.4,"media_registrados":93.4,"media_casuais":20.0},{"estacao":1,"dia_util":1,"hora":15,"dias_observados":119,"media_total":124.0,"media_registrados":103.0,"media_casuais":21.0},{"estacao":1,"dia_util":1,"hora":16,"dias_observados":120,"media_total":171.1,"media_registrados":151.1,"media_casuais":20.0},{"estacao":1,"dia_util":1,"hora":17,"dias_observados":120,"media_total":310.3,"media_registrados":288.1,"media_casuais":22.2},{"estacao":1,"dia_util":1,"hora":18,"dias_observados":119,"media_total":291.1,"media_registrados":273.9,"media_casuais":17.2},{"estacao":1,"dia_util":1,"hora":19,"dias_observados":119,"media_total":198.0,"media_registrados":186.1,"media_casuais":11.9},{"estacao":1,"dia_util":1,"hora":20,"dias_observados":119,"media_total":138.8,"media_registrados":129.7,"media_casuais":9.2},{"estacao":1,"dia_util":1,"hora":21,"dias_observados":119,"media_total":105.5,"media_registrados":97.7,"media_casuais":7.8},{"estacao":1,"dia_util":1,"hora":22,"dias_observados":119,"media_total":75.7,"media_registrados":69.0,"media_casuais":6.7},{"estacao":1,"dia_util":1,"hora":23,"dias_observados":119,"media_total":45.8,"media_registrados":41.6,"media_casuais":4.2},{"estacao":1,"dia_util":0,"hora":0,"dias_observados":61,"media_total":43.6,"media_registrados":38.5,"media_casuais":5.1},{"estacao":1,"dia_util":0,"hora":1,"dias_observados":61,"media_total":36.1,"media_registrados":31.7,"media_casuais":4.5},{"estacao":1,"dia_util":0,"hora":2,"dias_observados":59,"media_total":27.7,"media_registrados":24.3,"media_casuais":3.4},{"estacao":1,"dia_util":0,"hora":3,"dias_observados":58,"media_total":14.3,"media_registrados":12.1,"media_casuais":2.2},{"estacao":1,"dia_util":0,"hora":4,"dias_observados":58,"media_total":4.5,"media_registrados":3.7,"media_casuais":0.8},{"estacao":1,"dia_util":0,"hora":5,"dias_observados":54,"media_total":4.0,"media_registrados":3.5,"media_casuais":0.5},{"estacao":1,"dia_util":0,"hora":6,"dias_observados":60,"media_total":6.0,"media_registrados":5.3,"media_casuais":0.8},{"estacao":1,"dia_util":0,"hora":7,"dias_observados":61,"media_total":17.0,"media_registrados":14.4,"media_casuais":2.5},{"estacao":1,"dia_util":0,"hora":8,"dias_observados":61,"media_total":47.6,"media_registrados":42.2,"media_casuais":5.4},{"estacao":1,"dia_util":0,"hora":9,"dias_observados":61,"media_total":75.4,"media_registrados":62.1,"media_casuais":13.3},{"estacao":1,"dia_util":0,"hora":10,"dias_observados":61,"media_total":121.8,"media_registrados":96.2,"media_casuais":25.6},{"estacao":1,"dia_util":0,"hora":11,"dias_observados":61,"media_total":160.7,"media_registrados":119.8,"media_casuais":40.9},{"estacao":1,"dia_util":0,"hora":12,"dias_observados":61,"media_total":197.2,"media_registrados":145.1,"media_casuais":52.1},{"estacao":1,"dia_util":0,"hora":13,"dias_observados":61,"media_total":213.0,"media_registrados":153.0,"media_casuais":60.0},{"estacao":1,"dia_util":0,"hora":14,"dias_observados":61,"media_total":215.0,"media_registrados":148.0,"media_casuais":66.9},{"estacao":1,"dia_util":0,"hora":15,"dias_observados":61,"media_total":217.4,"media_registrados":151.2,"media_casuais":66.2},{"estacao":1,"dia_util":0,"hora":16,"dias_observados":61,"media_total":204.3,"media_registrados":144.7,"media_casuais":59.6},{"estacao":1,"dia_util":0,"hora":17,"dias_observados":61,"media_total":172.8,"media_registrados":128.3,"media_casuais":44.4},{"estacao":1,"dia_util":0,"hora":18,"dias_observados":61,"media_total":138.9,"media_registrados":111.9,"media_casuais":27.1},{"estacao":1,"dia_util":0,"hora":19,"dias_observados":61,"media_total":103.0,"media_registrados":85.9,"media_casuais":17.0},{"estacao":1,"dia_util":0,"hora":20,"dias_observados":61,"media_total":76.9,"media_registrados":65.0,"media_casuais":11.9},{"estacao":1,"dia_util":0,"hora":21,"dias_observados":61,"media_total":64.6,"media_registrados":55.3,"media_casuais":9.3},{"estacao":1,"dia_util":0,"hora":22,"dias_observados":61,"media_total":56.2,"media_registrados":49.2,"media_casuais":7.0},{"estacao":1,"dia_util":0,"hora":23,"dias_observados":61,"media_total":41.6,"media_registrados":36.5,"media_casuais":5.1},{"estacao":2,"dia_util":1,"hora":0,"dias_observados":128,"media_total":39.5,"media_registrados":30.6,"media_casuais":8.9},{"estacao":2,"dia_util":1,"hora":1,"dias_observados":128,"media_total":18.9,"media_registrados":13.4,"media_casuais":5.5},{"estacao":2,"dia_util":1,"hora":2,"dias_observados":128,"media_total":9.8,"media_registrados":7.0,"media_casuais":2.8},{"estacao":2,"dia_util":1,"hora":3,"dias_observados":126,"media_total":5.1,"media_registrados":3.9,"media_casuais":1.1},{"estacao":2,"dia_util":1,"hora":4,"dias_observados":124,"media_total":5.0,"media_registrados":4.0,"media_casuais":1.0},{"estacao":2,"dia_util":1,"hora":5,"dias_observados":128,"media_total":23.2,"media_registrados":22.0,"media_casuais":1.2},{"estacao":2,"dia_util":1,"hora":6,"dias_observados":128,"media_total":102.2,"media_registrados":96.7,"media_casuais":5.5},{"estacao":2,"dia_util":1,"hora":7,"dias_observados":128,"media_total":293.9,"media_registrados":279.0,"media_casuais":15.0},{"estacao":2,"dia_util":1,"hora":8,"dias_observados":128,"media_total":490.5,"media_registrados":464.2,"media_casuais":26.3},{"estacao":2,"dia_util":1,"hora":9,"dias_observados":128,"media_total":247.6,"media_registrados":217.8,"media_casuais":29.8},{"estacao":2,"dia_util":1,"hora":10,"dias_observados":128,"media_total":142.7,"media_registrados":104.3,"media_casuais":38.4},{"estacao":2,"dia_util":1,"hora":11,"dias_observados":128,"media_total":169.0,"media_registrados":124.0,"media_casuais":45.0},{"estacao":2,"dia_util":1,"hora":12,"dias_observados":128,"media_total":215.6,"media_registrados":166.1,"media_casuais":49.5},{"estacao":2,"dia_util":1,"hora":13,"dias_observados":128,"media_total":215.8,"media_registrados":163.1,"media_casuais":52.7},{"estacao":2,"dia_util":1,"hora":14,"dias_observados":128,"media_total":197.6,"media_registrados":140.9,"media_casuais":56.7},{"estacao":2,"dia_util":1,"hora":15,"dias_observados":128,"media_total":216.4,"media_registrados":157.4,"media_casuais":59.0},{"estacao":2,"dia_util":1,"hora":16,"dias_observados":128,"media_total":314.4,"media_registrados":254.4,"media_casuais":59.9},{"estacao":2,"dia_util":1,"hora":17,"dias_observados":128,"media_total":569.8,"media_registrados":497.3,"media_casuais":72.5},{"estacao":2,"dia_util":1,"hora":18,"dias_observados":128,"media_total":539.9,"media_registrados":471.6,"media_casuais":68.4},{"estacao":2,"dia_util":1,"hora":19,"dias_observados":128,"media_total":387.2,"media_registrados":332.8,"media_casuais":54.4},{"estacao":2,"dia_util":1,"hora":20,"dias_observados":128,"media_total":274.8,"media_registrados":234.8,"media_casuais":40.0},{"estacao":2,"dia_util":1,"hora":21,"dias_observados":128,"media_total":203.0,"media_registrados":172.7,"media_casuais":30.3},{"estacao":2,"dia_util":1,"hora":22,"dias_observados":128,"media_total":150.8,"media_registrados":127.2,"media_casuais":23.6},{"estacao":2,"dia_util":1,"hora":23,"dias_observados":128,"media_total":94.1,"media_registrados":77.2,"media_casuais":16.9},{"estacao":2,"dia_util":0,"hora":0,"dias_observados":56,"media_total":96.4,"media_registrados":76.1,"media_casuais":20.3},{"estacao":2,"dia_util":0,"hora":1,"dias_observados":56,"media_total":72.5,"media_registrados":57.9,"media_casuais":14.6},{"estacao":2,"dia_util":0,"hora":2,"dias_observados":56,"media_total":54.4,"media_registrados":42.0,"media_casuais":12.4},{"estacao":2,"dia_util":0,"hora":3,"dias_observados":56,"media_total":25.8,"media_registrados":18.2,"media_casuais":7.6},{"estacao":2,"dia_util":0,"hora":4,"dias_observados":56,"media_total":9.0,"media_registrados":6.6,"media_casuais":2.4},{"estacao":2,"dia_util":0,"hora":5,"dias_observados":55,"media_total":9.8,"media_registrados":7.5,"media_casuais":2.3},{"estacao":2,"dia_util":0,"hora":6,"dias_observados":56,"media_total":26.1,"media_registrados":20.3,"media_casuais":5.9},{"estacao":2,"dia_util":0,"hora":7,"dias_observados":56,"media_total":55.9,"media_registrados":42.8,"media_casuais":13.1},{"estacao":2,"dia_util":0,"hora":8,"dias_observados":56,"media_total":127.9,"media_registrados":99.3,"media_casuais":28.6},{"estacao":2,"dia_util":0,"hora":9,"dias_observados":56,"media_total":202.9,"media_registrados":140.5,"media_casuais":62.4},{"estacao":2,"dia_util":0,"hora":10,"dias_observados":56,"media_total":297.4,"media_registrados":187.8,"media_casuais":109.6},{"estacao":2,"dia_util":0,"hora":11,"dias_observados":56,"media_total":374.1,"media_registrados":227.7,"media_casuais":146.4},{"estacao":2,"dia_util":0,"hora":12,"dias_observados":56,"media_total":422.3,"media_registrados":253.4,"media_casuais":168.9},{"estacao":2,"dia_util":0,"hora":13,"dias_observados":56,"media_total":435.6,"media_registrados":250.4,"media_casuais":185.2},{"estacao":2,"dia_util":0,"hora":14,"dias_observados":56,"media_total":421.6,"media_registrados":237.6,"media_casuais":183.9},{"estacao":2,"dia_util":0,"hora":15,"dias_observados":56,"media_total":422.9,"media_registrados":237.6,"media_casuais":185.3},{"estacao":2,"dia_util":0,"hora":16,"dias_observados":56,"media_total":421.3,"media_registrados":246.8,"media_casuais":174.4},{"estacao":2,"dia_util":0,"hora":17,"dias_observados":56,"media_total":402.5,"media_registrados":240.1,"media_casuais":162.4},{"estacao":2,"dia_util":0,"hora":18,"dias_observados":56,"media_total":353.4,"media_registrados":228.8,"media_casuais":124.7},{"estacao":2,"dia_util":0,"hora":19,"dias_observados":56,"media_total":293.5,"media_registrados":194.7,"media_casuais":98.8},{"estacao":2,"dia_util":0,"hora":20,"dias_observados":56,"media_total":216.3,"media_registrados":149.7,"media_casuais":66.6},{"estacao":2,"dia_util":0,"hora":21,"dias_observados":56,"media_total":165.4,"media_registrados":117.0,"media_casuais":48.4},{"estacao":2,"dia_util":0,"hora":22,"dias_observados":56,"media_total":135.4,"media_registrados":97.7,"media_casuais":37.7},{"estacao":2,"dia_util":0,"hora":23,"dias_observados":56,"media_total":100.3,"media_registrados":74.9,"media_casuais":25.4},{"estacao":3,"dia_util":1,"hora":0,"dias_observados":131,"media_total":49.4,"media_registrados":38.0,"media_casuais":11.4},{"estacao":3,"dia_util":1,"hora":1,"dias_observados":130,"media_total":21.7,"media_registrados":16.4,"media_casuais":5.3},{"estacao":3,"dia_util":1,"hora":2,"dias_observados":130,"media_total":11.1,"media_registrados":8.2,"media_casuais":2.9},{"estacao":3,"dia_util":1,"hora":3,"dias_observados":130,"media_total":6.4,"media_registrados":5.2,"media_casuais":1.2},{"estacao":3,"dia_util":1,"hora":4,"dias_observados":131,"media_total":7.0,"media_registrados":6.1,"media_casuais":0.9},{"estacao":3,"dia_util":1,"hora":5,"dias_observados":131,"media_total":32.5,"media_registrados":29.9,"media_casuais":2.6},{"estacao":3,"dia_util":1,"hora":6,"dias_observados":131,"media_total":134.3,"media_registrados":127.4,"media_casuais":6.9},{"estacao":3,"dia_util":1,"hora":7,"dias_observados":131,"media_total":374.6,"media_registrados":355.4,"media_casuais":19.2},{"estacao":3,"dia_util":1,"hora":8,"dias_observados":131,"media_total":548.8,"media_registrados":515.7,"media_casuais":33.0},{"estacao":3,"dia_util":1,"hora":9,"dias_observados":131,"media_total":267.1,"media_registrados":231.6,"media_casuais":35.5},{"estacao":3,"dia_util":1,"hora":10,"dias_observados":131,"media_total":162.2,"media_registrados":115.9,"media_casuais":46.3},{"estacao":3,"dia_util":1,"hora":11,"dias_observados":131,"media_total":190.6,"media_registrados":136.7,"media_casuais":53.9},{"estacao":3,"dia_util":1,"hora":12,"dias_observados":131,"media_total":235.6,"media_registrados":177.8,"media_casuais":57.8},{"estacao":3,"dia_util":1,"hora":13,"dias_observados":131,"media_total":231.8,"media_registrados":174.3,"media_casuais":57.5},{"estacao":3,"dia_util":1,"hora":14,"dias_observados":131,"media_total":219.6,"media_registrados":157.0,"media_casuais":62.6},{"estacao":3,"dia_util":1,"hora":15,"dias_observados":131,"media_total":235.3,"media_registrados":175.2,"media_casuais":60.1},{"estacao":3,"dia_util":1,"hora":16,"dias_observados":131,"media_total":354.6,"media_registrados":287.8,"media_casuais":66.8},{"estacao":3,"dia_util":1,"hora":17,"dias_observados":131,"media_total":650.9,"media_registrados":568.3,"media_casuais":82.7},{"estacao":3,"dia_util":1,"hora":18,"dias_observados":131,"media_total":624.9,"media_registrados":547.6,"media_casuais":77.4},{"estacao":3,"dia_util":1,"hora":19,"dias_observados":131,"media_total":457.5,"media_registrados":387.8,"media_casuais":69.7},{"estacao":3,"dia_util":1,"hora":20,"dias_observados":131,"media_total":337.1,"media_registrados":282.3,"media_casuais":54.8},{"estacao":3,"dia_util":1,"hora":21,"dias_observados":131,"media_total":252.7,"media_registrados":210.0,"media_casuais":42.6},{"estacao":3,"dia_util":1,"hora":22,"dias_observados":131,"media_total":189.7,"media_registrados":156.5,"media_casuais":33.3},{"estacao":3,"dia_util":1,"hora":23,"dias_observados":131,"media_total":123.1,"media_registrados":101.1,"media_casuais":22.0},{"estacao":3,"dia_util":0,"hora":0,"dias_observados":56,"media_total":131.3,"media_registrados":102.7,"media_casuais":28.6},{"estacao":3,"dia_util":0,"hora":1,"dias_observados":56,"media_total":94.8,"media_registrados":75.2,"media_casuais":19.7},{"estacao":3,"dia_util":0,"hora":2,"dias_observados":56,"media_total":76.3,"media_registrados":59.6,"media_casuais":16.7},{"estacao":3,"dia_util":0,"hora":3,"dias_observados":56,"media_total":37.4,"media_registrados":26.9,"media_casuais":10.6},{"estacao":3,"dia_util":0,"hora":4,"dias_observados":56,"media_total":11.1,"media_registrados":7.4,"media_casuais":3.7},{"estacao":3,"dia_util":0,"hora":5,"dias_observados":56,"media_total":12.4,"media_registrados":9.6,"media_casuais":2.8},{"estacao":3,"dia_util":0,"hora":6,"dias_observados":56,"media_total":24.1,"media_registrados":18.1,"media_casuais":6.1},{"estacao":3,"dia_util":0,"hora":7,"dias_observados":57,"media_total":51.4,"media_registrados":39.5,"media_casuais":11.9},{"estacao":3,"dia_util":0,"hora":8,"dias_observados":57,"media_total":128.4,"media_registrados":97.4,"media_casuais":31.0},{"estacao":3,"dia_util":0,"hora":9,"dias_observados":57,"media_total":226.9,"media_registrados":161.4,"media_casuais":65.5},{"estacao":3,"dia_util":0,"hora":10,"dias_observados":57,"media_total":336.1,"media_registrados":225.0,"media_casuais":111.1},{"estacao":3,"dia_util":0,"hora":11,"dias_observados":57,"media_total":392.2,"media_registrados":250.9,"media_casuais":141.2},{"estacao":3,"dia_util":0,"hora":12,"dias_observados":57,"media_total":449.0,"media_registrados":285.9,"media_casuais":163.1},{"estacao":3,"dia_util":0,"hora":13,"dias_observados":57,"media_total":443.7,"media_registrados":271.0,"media_casuais":172.7},{"estacao":3,"dia_util":0,"hora":14,"dias_observados":57,"media_total":426.3,"media_registrados":257.3,"media_casuais":168.9},{"estacao":3,"dia_util":0,"hora":15,"dias_observados":57,"media_total":410.5,"media_registrados":244.4,"media_casuais":166.1},{"estacao":3,"dia_util":0,"hora":16,"dias_observados":57,"media_total":404.6,"media_registrados":245.5,"media_casuais":159.0},{"estacao":3,"dia_util":0,"hora":17,"dias_observados":57,"media_total":391.0,"media_registrados":243.4,"media_casuais":147.6},{"estacao":3,"dia_util":0,"hora":18,"dias_observados":56,"media_total":365.4,"media_registrados":239.6,"media_casuais":125.8},{"estacao":3,"dia_util":0,"hora":19,"dias_observados":56,"media_total":329.4,"media_registrados":218.1,"media_casuais":111.4},{"estacao":3,"dia_util":0,"hora":20,"dias_observados":56,"media_total":256.3,"media_registrados":174.5,"media_casuais":81.7},{"estacao":3,"dia_util":0,"hora":21,"dias_observados":56,"media_total":215.2,"media_registrados":150.1,"media_casuais":65.0},{"estacao":3,"dia_util":0,"hora":22,"dias_observados":56,"media_total":170.7,"media_registrados":121.0,"media_casuais":49.7},{"estacao":3,"dia_util":0,"hora":23,"dias_observados":56,"media_total":122.5,"media_registrados":89.4,"media_casuais":33.1},{"estacao":4,"dia_util":1,"hora":0,"dias_observados":120,"media_total":37.5,"media_registrados":32.4,"media_casuais":5.1},{"estacao":4,"dia_util":1,"hora":1,"dias_observados":119,"media_total":16.1,"media_registrados":13.6,"media_casuais":2.5},{"estacao":4,"dia_util":1,"hora":2,"dias_observados":118,"media_total":8.4,"media_registrados":6.7,"media_casuais":1.7},{"estacao":4,"dia_util":1,"hora":3,"dias_observados":116,"media_total":4.9,"media_registrados":4.1,"media_casuais":0.8},{"estacao":4,"dia_util":1,"hora":4,"dias_observados":119,"media_total":6.6,"media_registrados":5.8,"media_casuais":0.8},{"estacao":4,"dia_util":1,"hora":5,"dias_observados":119,"media_total":29.4,"media_registrados":28.5,"media_casuais":0.9},{"estacao":4,"dia_util":1,"hora":6,"dias_observados":119,"media_total":111.4,"media_registrados":108.4,"media_casuais":3.1},{"estacao":4,"dia_util":1,"hora":7,"dias_observados":119,"media_total":317.9,"media_registrados":309.1,"media_casuais":8.8},{"estacao":4,"dia_util":1,"hora":8,"dias_observados":119,"media_total":527.2,"media_registrados":508.7,"media_casuais":18.5},{"estacao":4,"dia_util":1,"hora":9,"dias_observados":119,"media_total":263.8,"media_registrados":243.8,"media_casuais":20.0},{"estacao":4,"dia_util":1,"hora":10,"dias_observados":119,"media_total":143.9,"media_registrados":118.5,"media_casuais":25.4},{"estacao":4,"dia_util":1,"hora":11,"dias_observados":119,"media_total":169.0,"media_registrados":136.2,"media_casuais":32.8},{"estacao":4,"dia_util":1,"hora":12,"dias_observados":119,"media_total":220.5,"media_registrados":182.7,"media_casuais":37.8},{"estacao":4,"dia_util":1,"hora":13,"dias_observados":120,"media_total":213.7,"media_registrados":174.6,"media_casuais":39.1},{"estacao":4,"dia_util":1,"hora":14,"dias_observados":120,"media_total":198.9,"media_registrados":157.2,"media_casuais":41.7},{"estacao":4,"dia_util":1,"hora":15,"dias_observados":120,"media_total":224.8,"media_registrados":181.9,"media_casuais":43.0},{"estacao":4,"dia_util":1,"hora":16,"dias_observados":120,"media_total":325.3,"media_registrados":281.2,"media_casuais":44.1},{"estacao":4,"dia_util":1,"hora":17,"dias_observados":120,"media_total":555.6,"media_registrados":508.8,"media_casuais":46.8},{"estacao":4,"dia_util":1,"hora":18,"dias_observados":120,"media_total":496.0,"media_registrados":461.0,"media_casuais":35.0},{"estacao":4,"dia_util":1,"hora":19,"dias_observados":120,"media_total":337.1,"media_registrados":312.8,"media_casuais":24.3},{"estacao":4,"dia_util":1,"hora":20,"dias_observados":120,"media_total":237.6,"media_registrados":218.9,"media_casuais":18.7},{"estacao":4,"dia_util":1,"hora":21,"dias_observados":120,"media_total":176.1,"media_registrados":160.6,"media_casuais":15.5},{"estacao":4,"dia_util":1,"hora":22,"dias_observados":120,"media_total":131.3,"media_registrados":118.1,"media_casuais":13.1},{"estacao":4,"dia_util":1,"hora":23,"dias_observados":120,"media_total":87.9,"media_registrados":78.6,"media_casuais":9.3},{"estacao":4,"dia_util":0,"hora":0,"dias_observados":57,"media_total":96.0,"media_registrados":82.3,"media_casuais":13.7},{"estacao":4,"dia_util":0,"hora":1,"dias_observados":57,"media_total":77.4,"media_registrados":65.4,"media_casuais":12.0},{"estacao":4,"dia_util":0,"hora":2,"dias_observados":57,"media_total":55.6,"media_registrados":46.1,"media_casuais":9.5},{"estacao":4,"dia_util":0,"hora":3,"dias_observados":57,"media_total":26.0,"media_registrados":20.4,"media_casuais":5.6},{"estacao":4,"dia_util":0,"hora":4,"dias_observados":57,"media_total":8.6,"media_registrados":6.4,"media_casuais":2.2},{"estacao":4,"dia_util":0,"hora":5,"dias_observados":57,"media_total":8.4,"media_registrados":7.2,"media_casuais":1.3},{"estacao":4,"dia_util":0,"hora":6,"dias_observados":57,"media_total":19.6,"media_registrados":16.8,"media_casuais":2.8},{"estacao":4,"dia_util":0,"hora":7,"dias_observados":57,"media_total":51.5,"media_registrados":44.0,"media_casuais":7.4},{"estacao":4,"dia_util":0,"hora":8,"dias_observados":57,"media_total":123.2,"media_registrados":105.2,"media_casuais":18.0},{"estacao":4,"dia_util":0,"hora":9,"dias_observados":57,"media_total":188.6,"media_registrados":147.2,"media_casuais":41.4},{"estacao":4,"dia_util":0,"hora":10,"dias_observados":57,"media_total":278.5,"media_registrados":203.4,"media_casuais":75.1},{"estacao":4,"dia_util":0,"hora":11,"dias_observados":57,"media_total":346.2,"media_registrados":242.8,"media_casuais":103.4},{"estacao":4,"dia_util":0,"hora":12,"dias_observados":57,"media_total":409.4,"media_registrados":282.5,"media_casuais":126.9},{"estacao":4,"dia_util":0,"hora":13,"dias_observados":57,"media_total":410.9,"media_registrados":276.9,"media_casuais":134.0},{"estacao":4,"dia_util":0,"hora":14,"dias_observados":57,"media_total":407.3,"media_registrados":262.9,"media_casuais":144.4},{"estacao":4,"dia_util":0,"hora":15,"dias_observados":57,"media_total":395.5,"media_registrados":261.4,"media_casuais":134.2},{"estacao":4,"dia_util":0,"hora":16,"dias_observados":57,"media_total":392.4,"media_registrados":265.4,"media_casuais":127.0},{"estacao":4,"dia_util":0,"hora":17,"dias_observados":57,"media_total":339.9,"media_registrados":241.4,"media_casuais":98.4},{"estacao":4,"dia_util":0,"hora":18,"dias_observados":57,"media_total":279.2,"media_registrados":214.4,"media_casuais":64.8},{"estacao":4,"dia_util":0,"hora":19,"dias_observados":57,"media_total":212.6,"media_registrados":172.8,"media_casuais":39.8},{"estacao":4,"dia_util":0,"hora":20,"dias_observados":57,"media_total":158.6,"media_registrados":128.4,"media_casuais":30.3},{"estacao":4,"dia_util":0,"hora":21,"dias_observados":57,"media_total":130.2,"media_registrados":105.8,"media_casuais":24.4},{"estacao":4,"dia_util":0,"hora":22,"dias_observados":57,"media_total":107.4,"media_registrados":87.6,"media_casuais":19.8},{"estacao":4,"dia_util":0,"hora":23,"dias_observados":57,"media_total":83.3,"media_registrados":69.0,"media_casuais":14.3}]},"estacoes":{"1":"primavera","2":"verão","3":"outono","4":"inverno"},"usuarios":[{"dia_util":1,"dias":500,"media_dia_total":4585.0,"media_dia_registrados":3978.0,"media_dia_casuais":607.0,"pct_casuais":13.2},{"dia_util":0,"dias":231,"media_dia_total":4330.0,"media_dia_registrados":2959.0,"media_dia_casuais":1371.0,"pct_casuais":31.7}],"clima":[{"clima":1,"descricao":"Limpo ou poucas nuvens","horas":11413,"pct_horas":65.7,"media_por_hora":204.9,"indice_vs_normal":107.1},{"clima":2,"descricao":"Neblina ou nublado","horas":4544,"pct_horas":26.1,"media_por_hora":175.2,"indice_vs_normal":95.4},{"clima":3,"descricao":"Chuva fraca ou neve fraca","horas":1419,"pct_horas":8.2,"media_por_hora":111.6,"indice_vs_normal":57.6},{"clima":4,"descricao":"Chuva forte, gelo ou neve","horas":3,"pct_horas":0.0,"media_por_hora":74.3,"indice_vs_normal":26.2}],"temperatura":[{"faixa_de":0,"faixa_ate":5,"dias":4,"media_dia_total":1438.0,"media_dia_registrados":1332.0,"media_dia_casuais":106.0},{"faixa_de":5,"faixa_ate":10,"dias":56,"media_dia_total":1695.0,"media_dia_registrados":1571.0,"media_dia_casuais":124.0},{"faixa_de":10,"faixa_ate":15,"dias":160,"media_dia_total":3247.0,"media_dia_registrados":2843.0,"media_dia_casuais":404.0},{"faixa_de":15,"faixa_ate":20,"dias":139,"media_dia_total":4205.0,"media_dia_registrados":3458.0,"media_dia_casuais":747.0},{"faixa_de":20,"faixa_ate":25,"dias":130,"media_dia_total":5577.0,"media_dia_registrados":4413.0,"media_dia_casuais":1164.0},{"faixa_de":25,"faixa_ate":30,"dias":167,"media_dia_total":5718.0,"media_dia_registrados":4480.0,"media_dia_casuais":1238.0},{"faixa_de":30,"faixa_ate":35,"dias":74,"media_dia_total":5449.0,"media_dia_registrados":4304.0,"media_dia_casuais":1144.0},{"faixa_de":35,"faixa_ate":40,"dias":1,"media_dia_total":4840.0,"media_dia_registrados":3392.0,"media_dia_casuais":1448.0}],"mensal":[{"ano":2011,"mes":1,"alugueis":38189,"registrados":35116,"casuais":3073,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":2,"alugueis":48215,"registrados":41973,"casuais":6242,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":3,"alugueis":64045,"registrados":51219,"casuais":12826,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":4,"alugueis":94870,"registrados":72524,"casuais":22346,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":5,"alugueis":135821,"registrados":104771,"casuais":31050,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":6,"alugueis":143512,"registrados":112900,"casuais":30612,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":7,"alugueis":141341,"registrados":104889,"casuais":36452,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":8,"alugueis":136691,"registrados":107849,"casuais":28842,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":9,"alugueis":127418,"registrados":100873,"casuais":26545,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":10,"alugueis":123511,"registrados":98289,"casuais":25222,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":11,"alugueis":102167,"registrados":86573,"casuais":15594,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2011,"mes":12,"alugueis":87323,"registrados":78875,"casuais":8448,"alugueis_ano_anterior":null,"variacao_pct":null},{"ano":2012,"mes":1,"alugueis":96744,"registrados":87775,"casuais":8969,"alugueis_ano_anterior":38189.0,"variacao_pct":153.3},{"ano":2012,"mes":2,"alugueis":103137,"registrados":94416,"casuais":8721,"alugueis_ano_anterior":48215.0,"variacao_pct":113.9},{"ano":2012,"mes":3,"alugueis":164875,"registrados":133257,"casuais":31618,"alugueis_ano_anterior":64045.0,"variacao_pct":157.4},{"ano":2012,"mes":4,"alugueis":174224,"registrados":135768,"casuais":38456,"alugueis_ano_anterior":94870.0,"variacao_pct":83.6},{"ano":2012,"mes":5,"alugueis":195865,"registrados":151630,"casuais":44235,"alugueis_ano_anterior":135821.0,"variacao_pct":44.2},{"ano":2012,"mes":6,"alugueis":202830,"registrados":159536,"casuais":43294,"alugueis_ano_anterior":143512.0,"variacao_pct":41.3},{"ano":2012,"mes":7,"alugueis":203607,"registrados":161902,"casuais":41705,"alugueis_ano_anterior":141341.0,"variacao_pct":44.1},{"ano":2012,"mes":8,"alugueis":214503,"registrados":171306,"casuais":43197,"alugueis_ano_anterior":136691.0,"variacao_pct":56.9},{"ano":2012,"mes":9,"alugueis":218573,"registrados":174795,"casuais":43778,"alugueis_ano_anterior":127418.0,"variacao_pct":71.5},{"ano":2012,"mes":10,"alugueis":198841,"registrados":164303,"casuais":34538,"alugueis_ano_anterior":123511.0,"variacao_pct":61.0},{"ano":2012,"mes":11,"alugueis":152664,"registrados":131655,"casuais":21009,"alugueis_ano_anterior":102167.0,"variacao_pct":49.4},{"ano":2012,"mes":12,"alugueis":123713,"registrados":110468,"casuais":13245,"alugueis_ano_anterior":87323.0,"variacao_pct":41.7}],"picos":[{"ano":2012,"dia_util":1,"hora":0,"media":44.0,"p90":76,"maximo":283,"vezes_a_media":0.18,"pico":0,"posicao":19},{"ano":2012,"dia_util":1,"hora":1,"media":19.0,"p90":33,"maximo":92,"vezes_a_media":0.08,"pico":0,"posicao":21},{"ano":2012,"dia_util":1,"hora":2,"media":10.0,"p90":18,"maximo":74,"vezes_a_media":0.04,"pico":0,"posicao":22},{"ano":2012,"dia_util":1,"hora":3,"media":5.0,"p90":10,"maximo":36,"vezes_a_media":0.02,"pico":0,"posicao":24},{"ano":2012,"dia_util":1,"hora":4,"media":6.0,"p90":10,"maximo":16,"vezes_a_media":0.03,"pico":0,"posicao":23},{"ano":2012,"dia_util":1,"hora":5,"media":32.0,"p90":45,"maximo":66,"vezes_a_media":0.13,"pico":0,"posicao":20},{"ano":2012,"dia_util":1,"hora":6,"media":128.0,"p90":181,"maximo":213,"vezes_a_media":0.53,"pico":0,"posicao":17},{"ano":2012,"dia_util":1,"hora":7,"media":367.0,"p90":516,"maximo":596,"vezes_a_media":1.52,"pico":0,"posicao":6},{"ano":2012,"dia_util":1,"hora":8,"media":605.0,"p90":754,"maximo":839,"vezes_a_media":2.51,"pico":1,"posicao":3},{"ano":2012,"dia_util":1,"hora":9,"media":302.0,"p90":378,"maximo":426,"vezes_a_media":1.26,"pico":0,"posicao":8},{"ano":2012,"dia_util":1,"hora":10,"media":169.0,"p90":231,"maximo":275,"vezes_a_media":0.7,"pico":0,"posicao":15},{"ano":2012,"dia_util":1,"hora":11,"media":199.0,"p90":272,"maximo":361,"vezes_a_media":0.83,"pico":0,"posicao":14},{"ano":2012,"dia_util":1,"hora":12,"media":254.0,"p90":344,"maximo":471,"vezes_a_media":1.05,"pico":0,"posicao":10},{"ano":2012,"dia_util":1,"hora":13,"media":250.0,"p90":345,"maximo":428,"vezes_a_media":1.04,"pico":0,"posicao":11},{"ano":2012,"dia_util":1,"hora":14,"media":230.0,"p90":331,"maximo":490,"vezes_a_media":0.95,"pico":0,"posicao":12},{"ano":2012,"dia_util":1,"hora":15,"media":256.0,"p90":353,"maximo":537,"vezes_a_media":1.06,"pico":0,"posicao":9},{"ano":2012,"dia_util":1,"hora":16,"media":372.0,"p90":502,"maximo":634,"vezes_a_media":1.54,"pico":0,"posicao":5},{"ano":2012,"dia_util":1,"hora":17,"media":656.0,"p90":886,"maximo":976,"vezes_a_media":2.73,"pico":1,"posicao":1},{"ano":2012,"dia_util":1,"hora":18,"media":617.0,"p90":844,"maximo":977,"vezes_a_media":2.56,"pico":1,"posicao":2},{"ano":2012,"dia_util":1,"hora":19,"media":438.0,"p90":623,"maximo":743,"vezes_a_media":1.82,"pico":0,"posicao":4},{"ano":2012,"dia_util":1,"hora":20,"media":312.0,"p90":457,"maximo":567,"vezes_a_media":1.29,"pico":0,"posicao":7},{"ano":2012,"dia_util":1,"hora":21,"media":229.0,"p90":331,"maximo":398,"vezes_a_media":0.95,"pico":0,"posicao":13},{"ano":2012,"dia_util":1,"hora":22,"media":169.0,"p90":259,"maximo":321,"vezes_a_media":0.7,"pico":0,"posicao":16},{"ano":2012,"dia_util":1,"hora":23,"media":109.0,"p90":177,"maximo":256,"vezes_a_media":0.45,"pico":0,"posicao":18},{"ano":2012,"dia_util":0,"hora":0,"media":109.0,"p90":172,"maximo":249,"vezes_a_media":0.49,"pico":0,"posicao":16},{"ano":2012,"dia_util":0,"hora":1,"media":85.0,"p90":130,"maximo":168,"vezes_a_media":0.38,"pico":0,"posicao":18},{"ano":2012,"dia_util":0,"hora":2,"media":63.0,"p90":95,"maximo":132,"vezes_a_media":0.29,"pico":0,"posicao":19},{"ano":2012,"dia_util":0,"hora":3,"media":30.0,"p90":52,"maximo":79,"vezes_a_media":0.14,"pico":0,"posicao":21},{"ano":2012,"dia_util":0,"hora":4,"media":10.0,"p90":16,"maximo":28,"vezes_a_media":0.04,"pico":0,"posicao":24},{"ano":2012,"dia_util":0,"hora":5,"media":10.0,"p90":18,"maximo":55,"vezes_a_media":0.05,"pico":0,"posicao":23},{"ano":2012,"dia_util":0,"hora":6,"media":23.0,"p90":42,"maximo":133,"vezes_a_media":0.11,"pico":0,"posicao":22},{"ano":2012,"dia_util":0,"hora":7,"media":55.0,"p90":86,"maximo":387,"vezes_a_media":0.25,"pico":0,"posicao":20},{"ano":2012,"dia_util":0,"hora":8,"media":135.0,"p90":206,"maximo":597,"vezes_a_media":0.61,"pico":0,"posicao":15},{"ano":2012,"dia_util":0,"hora":9,"media":215.0,"p90":332,"maximo":397,"vezes_a_media":0.98,"pico":0,"posicao":11},{"ano":2012,"dia_util":0,"hora":10,"media":317.0,"p90":472,"maximo":539,"vezes_a_media":1.44,"pico":0,"posicao":9},{"ano":2012,"dia_util":0,"hora":11,"media":392.0,"p90":581,"maximo":663,"vezes_a_media":1.78,"pico":0,"posicao":7},{"ano":2012,"dia_util":0,"hora":12,"media":451.0,"p90":675,"maximo":776,"vezes_a_media":2.05,"pico":1,"posicao":2},{"ano":2012,"dia_util":0,"hora":13,"media":459.0,"p90":686,"maximo":760,"vezes_a_media":2.08,"pico":1,"posicao":1},{"ano":2012,"dia_util":0,"hora":14,"media":448.0,"p90":653,"maximo":750,"vezes_a_media":2.03,"pico":1,"posicao":3},{"ano":2012,"dia_util":0,"hora":15,"media":438.0,"p90":649,"maximo":750,"vezes_a_media":1.99,"pico":0,"posicao":4},{"ano":2012,"dia_util":0,"hora":16,"media":428.0,"p90":644,"maximo":783,"vezes_a_media":1.94,"pico":0,"posicao":5},{"ano":2012,"dia_util":0,"hora":17,"media":395.0,"p90":618,"maximo":731,"vezes_a_media":1.79,"pico":0,"posicao":6},{"ano":2012,"dia_util":0,"hora":18,"media":338.0,"p90":540,"maximo":676,"vezes_a_media":1.53,"pico":0,"posicao":8},{"ano":2012,"dia_util":0,"hora":19,"media":276.0,"p90":443,"maximo":554,"vezes_a_media":1.25,"pico":0,"posicao":10},{"ano":2012,"dia_util":0,"hora":20,"media":208.0,"p90":341,"maximo":551,"vezes_a_media":0.94,"pico":0,"posicao":12},{"ano":2012,"dia_util":0,"hora":21,"media":169.0,"p90":289,"maximo":584,"vezes_a_media":0.77,"pico":0,"posicao":13},{"ano":2012,"dia_util":0,"hora":22,"media":137.0,"p90":226,"maximo":502,"vezes_a_media":0.62,"pico":0,"posicao":14},{"ano":2012,"dia_util":0,"hora":23,"media":101.0,"p90":185,"maximo":239,"vezes_a_media":0.46,"pico":0,"posicao":17}],"erro":[{"nivel":"hora","casos":4337,"media_real":254.6,"mae_linha_de_base":63.2,"mae_modelo":81.7,"mae_modelo_tempo":58.2,"wape_linha_de_base":24.8,"wape_modelo":32.1,"wape_modelo_tempo":22.8,"mape_linha_de_base":56.4,"mape_modelo":67.9,"mape_modelo_tempo":44.1,"melhora_modelo_pct":-29.3,"melhora_modelo_tempo_pct":7.9},{"nivel":"dia","casos":184,"media_real":6002.2,"mae_linha_de_base":1035.7,"mae_modelo":1734.3,"mae_modelo_tempo":1009.7,"wape_linha_de_base":17.3,"wape_modelo":28.9,"wape_modelo_tempo":16.8,"mape_linha_de_base":32.2,"mape_modelo":49.4,"mape_modelo_tempo":26.5,"melhora_modelo_pct":-67.5,"melhora_modelo_tempo_pct":2.5}],"teste":[{"d":"2012-07-01","u":0,"r":[149,93,90,33,4,10,27,50,142,219,366,377,433,420,444,345,313,413,370,382,332,258,151,110],"b":[163,127,114,60,13,8,25,71,141,232,452,506,556,585,551,487,461,532,534,423,332,253,178,87],"m":[176,137,108,53,18,18,34,80,202,337,501,607,700,693,669,656,633,571,514,420,322,262,218,159],"t":[167,129,101,50,17,16,31,77,192,318,471,561,634,631,624,610,591,544,486,409,319,263,217,85]},{"d":"2012-07-02","u":1,"r":[43,17,15,5,12,40,136,398,568,295,174,201,257,236,230,234,365,747,730,581,395,258,188,102],"b":[68,31,14,5,4,43,158,485,608,268,184,181,270,260,251,233,414,833,791,582,475,331,187,103],"m":[69,33,18,11,11,48,210,598,1040,533,276,303,372,358,321,348,502,950,908,646,463,354,268,165],"t":[62,29,16,10,10,45,207,598,1015,515,266,293,356,343,306,330,480,918,876,608,444,337,253,160]},{"d":"2012-07-03","u":1,"r":[53,14,10,2,6,35,154,483,646,272,209,217,272,283,310,401,527,722,627,497,376,196,177,171],"b":[37,30,9,9,10,39,188,552,656,328,190,235,308,306,267,317,416,900,824,612,505,328,245,131],"m":[69,33,18,11,11,48,210,599,1043,534,277,304,373,358,322,348,504,952,910,648,464,355,269,166],"t":[65,31,17,10,11,47,201,584,977,508,263,285,352,341,304,304,442,840,801,564,229,286,229,141]},{"d":"2012-07-04","u":0,"r":[159,123,93,32,16,19,32,72,153,293,447,485,494,499,547,454,389,414,430,432,551,584,502,183],"b":[54,23,14,8,11,36,200,527,687,282,172,209,322,321,270,249,392,843,804,643,445,367,297,159],"m":[152,118,93,46,15,15,29,69,174,291,434,525,606,599,579,567,548,494,444,363,278,227,188,137],"t":[130,103,79,42,14,14,26,63,156,265,393,467,532,529,521,505,491,446,394,334,261,213,176,125]},{"d":"2012-07-05","u":1,"r":[88,30,18,7,7,29,133,343,550,293,186,244,276,310,241,254,433,689,607,503,321,323,225,131],"b":[54,25,13,7,11,47,193,508,617,351,184,211,276,236,254,219,387,705,697,571,470,398,274,171],"m":[74,35,19,12,12,51,224,640,1114,571,296,325,398,383,344,372,538,1016,972,692,496,379,287,177],"t":[70,33,19,11,12,50,218,624,1073,535,276,296,363,350,312,338,491,926,820,586,429,353,264,168]},{"d":"2012-07-06","u":1,"r":[102,29,17,7,6,35,131,353,585,304,210,233,331,293,275,285,369,576,560,418,336,300,288,164],"b":[114,42,18,8,10,45,163,380,624,300,171,188,226,239,233,230,351,539,464,363,308,236,163,48],"m":[80,38,21,13,13,55,241,687,1196,613,318,349,428,411,370,400,578,1091,1044,743,532,407,308,190],"t":[76,37,20,11,13,55,239,704,1203,607,313,335,410,395,350,376,546,1034,989,705,514,386,293,182]},{"d":"2012-07-07","u":0,"r":[150,71,58,31,16,14,31,71,152,256,325,367,342,360,308,306,294,279,277,287,276,201,220,148],"b":[69,58,61,23,18,10,42,92,194,275,404,452,471,428,409,404,373,362,339,374,292,213,172,152],"m":[190,148,116,58,19,19,36,86,218,364,541,655,756,748,723,708,684,617,555,454,347,283,235,171],"t":[184,142,113,57,19,19,36,86,211,346,511,598,679,626,620,659,627,581,520,441,345,287,230,174]},{"d":"2012-07-08","u":0,"r":[147,124,70,35,13,6,21,52,130,242,319,389,376,337,312,298,291,270,253,250,285,207,122,123],"b":[149,93,90,33,4,10,27,50,142,219,366,377,433,420,444,345,313,413,370,382,332,258,151,110],"m":[178,138,109,54,18,18,34,81,204,341,507,614,708,701,677,663,641,578,520,425,325,265,220,160],"t":[173,136,109,54,18,18,33,79,198,323,468,553,628,623,610,324,533,528,466,394,301,248,110,78]},{"d":"2012-07-09","u":1,"r":[39,18,5,5,2,28,92,230,455,363,175,216,266,255,242,280,413,849,872,631,447,331,224,131],"b":[43,17,15,5,12,40,136,398,568,295,174,201,257,236,230,234,365,747,730,581,395,258,188,102],"m":[70,33,18,11,12,48,212,605,1052,539,279,307,377,362,325,352,508,960,919,654,469,358,271,167],"t":[56,15,8,5,5,41,100,290,844,422,216,250,312,307,272,301,481,911,852,592,400,307,231,142]},{"d":"2012-07-10","u":1,"r":[69,15,16,3,4,42,187,520,649,331,190,249,272,280,242,265,435,872,819,414,84,90,139,103],"b":[53,14,10,2,6,35,154,483,646,272,209,217,272,283,310,401,527,722,627,497,376,196,177,171],"m":[70,33,18,11,12,48,212,606,1055,540,280,308,377,362,326,352,509,962,921,655,470,359,272,168],"t":[63,30,16,10,11,44,180,518,955,489,254,283,350,342,304,327,474,885,419,297,204,154,206,128]},{"d":"2012-07-11","u":1,"r":[44,14,5,5,7,41,185,497,674,328,195,229,292,273,241,276,411,830,814,633,483,391,244,152],"b":[159,123,93,32,16,19,32,72,153,293,447,485,494,499,547,454,389,414,430,432,551,584,502,183],"m":[68,32,17,11,11,47,205,584,1017,521,270,296,364,350,314,340,491,928,888,632,453,346,262,162],"t":[55,28,15,10,10,43,185,494,854,436,231,253,322,313,302,327,478,919,863,594,431,323,247,143]},{"d":"2012-07-12","u":1,"r":[56,21,9,10,5,44,178,512,702,327,214,215,292,277,209,271,439,795,825,629,514,373,318,211],"b":[88,30,18,7,7,29,133,343,550,293,186,244,276,310,241,254,433,689,607,503,321,323,225,131],"m":[75,35,19,12,12,52,227,648,1126,577,299,328,403,387,348,376,544,1028,983,700,502,384,290,179],"t":[62,29,16,10,11,46,202,566,1003,520,274,297,373,364,324,349,507,941,895,627,458,348,264,153]},{"d":"2012-07-13","u":1,"r":[95,59,17,9,11,34,127,380,713,414,268,288,379,374,369,353,492,835,631,488,389,299,263,212],"b":[102,29,17,7,6,35,131,353,585,304,210,233,331,293,275,285,369,576,560,418,336,300,288,164],"m":[80,38,21,13,13,56,244,695,1210,620,321,353,433,416,374,404,584,1104,1056,752,539,412,312,192],"t":[70,33,18,11,12,50,224,628,1060,538,279,303,376,368,328,356,518,981,990,688,505,380,298,173]},{"d":"2012-07-14","u":0,"r":[191,118,101,40,9,5,35,48,151,282,401,439,499,591,632,560,566,458,351,431,356,269,225,211],"b":[150,71,58,31,16,14,31,71,152,256,325,367,342,360,308,306,294,279,277,287,276,201,220,148],"m":[192,150,118,58,19,19,37,87,221,368,548,663,765,757,731,716,692,624,561,459,351,286,238,173],"t":[174,134,107,54,10,16,31,79,188,320,450,535,617,624,681,664,557,290,485,405,316,258,216,147]},{"d":"2012-07-15","u":0,"r":[187,168,115,57,19,9,15,47,133,221,382,451,489,480,476,489,495,436,312,312,294,223,130,91],"b":[147,124,70,35,13,6,21,52,130,242,319,389,376,337,312,298,291,270,253,250,285,207,122,123],"m":[180,140,110,54,18,18,34,82,207,344,513,621,716,709,685,671,648,585,526,430,329,268,223,162],"t":[156,113,90,46,15,16,31,76,168,280,459,564,645,648,637,618,608,535,240,373,294,242,203,151]},{"d":"2012-07-16","u":1,"r":[43,11,15,6,12,50,140,483,667,348,186,182,237,239,212,237,386,755,794,595,454,328,284,166],"b":[39,18,5,5,2,28,92,230,455,363,175,216,266,255,242,280,413,849,872,631,447,331,224,131],"m":[71,33,18,11,12,49,214,612,1065,546,282,310,381,366,329,356,514,972,929,661,474,362,274,169],"t":[34,28,17,10,11,45,199,582,999,506,262,284,351,341,305,328,246,467,856,596,439,330,254,156]},{"d":"2012-07-17","u":1,"r":[53,25,7,3,7,38,213,526,661,320,159,206,254,221,214,244,381,770,772,547,427,333,244,161],"b":[69,15,16,3,4,42,187,520,649,331,190,249,272,280,242,265,435,872,819,414,84,90,139,103],"m":[71,33,18,11,12,49,215,613,1067,547,283,311,382,367,330,356,515,974,931,663,475,363,275,170],"t":[63,31,17,11,11,46,207,537,947,479,244,262,324,340,300,327,477,905,865,616,454,338,256,160]},{"d":"2012-07-18","u":1,"r":[53,16,8,4,6,46,162,495,679,297,138,183,202,203,170,194,224,370,643,516,366,319,288,131],"b":[44,14,5,5,7,41,185,497,674,328,195,229,292,273,241,276,411,830,814,633,483,391,244,152],"m":[68,32,18,11,11,47,207,591,1029,527,273,300,368,354,318,344,497,939,898,639,458,350,265,163],"t":[66,31,17,11,11,47,205,585,1006,510,263,282,346,334,294,174,450,847,765,543,426,328,253,160]},{"d":"2012-07-19","u":1,"r":[66,25,7,5,8,40,152,473,657,318,198,216,274,254,197,292,358,771,777,533,505,332,68,65],"b":[56,21,9,10,5,44,178,512,702,327,214,215,292,277,209,271,439,795,825,629,514,373,318,211],"m":[76,36,20,12,13,52,230,655,1140,584,302,332,408,392,352,381,550,1040,995,708,507,388,294,181],"t":[69,33,18,11,12,46,219,628,1067,493,273,296,367,357,319,344,500,956,912,646,468,167,128,80]},{"d":"2012-07-20","u":1,"r":[34,11,19,36,9,42,126,360,691,373,233,212,274,156,229,216,436,715,622,402,251,122,135,166],"b":[95,59,17,9,11,34,127,380,713,414,268,288,379,374,369,353,492,835,631,488,389,299,263,212],"m":[82,38,21,13,14,56,246,703,1224,627,325,357,438,421,378,409,591,1117,1068,760,545,417,315,195],"t":[37,33,17,11,11,47,205,575,997,508,260,165,194,188,170,316,455,839,818,565,240,180,237,150]},{"d":"2012-07-21","u":0,"r":[103,72,60,25,16,17,15,37,112,207,268,305,457,354,343,380,326,241,177,238,214,163,180,149],"b":[191,118,101,40,9,5,35,48,151,282,401,439,499,591,632,560,566,458,351,431,356,269,225,211],"m":[194,151,119,59,20,19,37,88,223,372,554,670,774,765,740,725,700,631,568,464,356,290,241,175],"t":[88,119,53,27,8,8,16,67,166,270,226,478,315,314,529,300,291,264,404,341,154,219,182,137]},{"d":"2012-07-22","u":0,"r":[113,130,122,43,16,6,19,38,153,258,379,505,504,626,616,624,628,556,515,522,378,345,191,123],"b":[187,168,115,57,19,9,15,47,133,221,382,451,489,480,476,489,495,436,312,312,294,223,130,91],"m":[182,142,112,55,18,18,35,83,209,348,519,628,724,717,693,679,656,591,532,435,333,271,226,164],"t":[136,106,85,43,15,15,28,66,164,277,400,474,558,562,605,591,579,525,466,387,297,242,203,149]},{"d":"2012-07-23","u":1,"r":[47,27,17,2,8,51,157,421,738,345,200,198,314,240,271,281,457,847,741,582,403,296,209,114],"b":[43,11,15,6,12,50,140,483,667,348,186,182,237,239,212,237,386,755,794,595,454,328,284,166],"m":[72,34,18,11,12,50,217,619,1077,552,286,314,385,370,333,360,520,983,940,669,479,367,278,171],"t":[61,29,15,9,10,41,182,565,974,459,243,266,326,317,278,328,480,909,878,615,438,336,255,158]},{"d":"2012-07-24","u":1,"r":[64,17,16,6,6,50,190,516,743,339,218,201,229,273,244,285,455,869,877,632,523,378,269,192],"b":[53,25,7,3,7,38,213,526,661,320,159,206,254,221,214,244,381,770,772,547,427,333,244,161],"m":[72,34,18,12,12,50,217,620,1079,553,286,315,386,371,333,360,521,985,942,670,480,367,278,172],"t":[64,30,16,10,10,45,194,570,989,517,264,262,320,312,278,328,471,898,835,592,426,327,250,160]},{"d":"2012-07-25","u":1,"r":[66,28,12,12,4,59,190,507,788,342,231,281,310,312,247,317,484,913,891,698,567,397,278,239],"b":[53,16,8,4,6,46,162,495,679,297,138,183,202,203,170,194,224,370,643,516,366,319,288,131],"m":[69,32,18,11,11,48,210,598,1040,533,276,303,372,358,321,348,502,949,908,646,463,354,268,165],"t":[67,31,17,10,11,46,198,582,1026,523,270,294,360,352,316,339,496,936,901,627,449,338,249,156]},{"d":"2012-07-26","u":1,"r":[92,29,21,8,4,42,181,495,729,344,222,212,279,242,213,238,374,738,688,614,446,271,234,145],"b":[66,25,7,5,8,40,152,473,657,318,198,216,274,254,197,292,358,771,777,533,505,332,68,65],"m":[77,36,20,12,13,53,232,662,1153,591,306,336,412,396,356,385,557,1052,1006,716,513,392,297,183],"t":[67,32,18,11,11,48,207,602,941,479,267,292,365,355,316,341,494,944,900,639,469,362,277,164]},{"d":"2012-07-27","u":1,"r":[97,54,26,12,8,37,139,410,676,363,231,251,299,314,326,323,499,699,622,516,354,260,199,189],"b":[34,11,19,36,9,42,126,360,691,373,233,212,274,156,229,216,436,715,622,402,251,122,135,166],"m":[82,39,21,13,14,57,249,712,1238,634,329,361,443,426,382,414,598,1130,1080,769,551,422,319,197],"t":[76,36,20,12,13,54,235,677,1170,609,312,334,408,398,353,386,557,1064,1012,709,509,391,299,185]},{"d":"2012-07-28","u":0,"r":[191,80,90,43,11,14,50,76,163,337,395,457,487,498,494,497,487,479,481,338,233,300,276,208],"b":[103,72,60,25,16,17,15,37,112,207,268,305,457,354,343,380,326,241,177,238,214,163,180,149],"m":[196,153,120,60,20,20,38,89,226,376,560,678,782,774,748,733,708,639,574,470,360,293,244,177],"t":[188,144,115,58,19,19,36,86,213,356,526,640,723,718,712,701,676,608,543,404,311,259,215,160]},{"d":"2012-07-29","u":0,"r":[188,158,112,55,13,17,18,40,127,226,381,509,511,483,522,501,521,531,419,443,303,271,148,100],"b":[113,130,122,43,16,6,19,38,153,258,379,505,504,626,616,624,628,556,515,522,378,345,191,123],"m":[184,143,113,56,18,18,35,84,211,352,525,635,733,725,701,687,663,598,538,440,337,274,228,166],"t":[157,124,101,52,17,16,32,76,193,319,468,567,644,654,650,638,620,565,502,409,310,251,206,155]},{"d":"2012-07-30","u":1,"r":[58,19,8,3,5,47,161,469,751,293,189,215,278,226,254,236,425,827,812,665,462,322,230,150],"b":[47,27,17,2,8,51,157,421,738,345,200,198,314,240,271,281,457,847,741,582,403,296,209,114],"m":[72,34,19,12,12,50,219,626,1089,558,289,318,390,374,336,364,526,994,951,677,485,371,281,173],"t":[65,31,17,10,11,46,198,576,919,467,241,266,323,348,310,335,487,905,859,621,428,328,228,156]},{"d":"2012-07-31","u":1,"r":[38,21,8,6,6,45,194,513,760,333,227,224,248,288,260,144,402,820,857,614,452,352,257,147],"b":[64,17,16,6,6,50,190,516,743,339,218,201,229,273,244,285,455,869,877,632,523,378,269,192],"m":[73,34,19,12,12,50,220,628,1092,559,290,318,391,375,337,365,527,996,953,678,486,372,281,174],"t":[63,29,16,10,11,45,191,558,962,495,255,282,356,340,303,320,470,905,855,319,225,311,240,136]},{"d":"2012-08-01","u":1,"r":[47,33,13,7,4,49,185,487,681,350,236,234,284,280,263,295,479,837,891,652,513,320,288,152],"b":[66,28,12,12,4,59,190,507,788,342,231,281,310,312,247,317,484,913,891,698,567,397,278,239],"m":[65,31,17,10,11,47,201,576,1004,517,271,293,358,353,316,335,489,914,874,617,443,340,255,158],"t":[63,29,16,10,10,41,195,500,867,443,255,282,354,342,308,333,476,912,453,589,430,324,248,154]},{"d":"2012-08-02","u":1,"r":[63,42,11,6,9,41,183,473,739,343,181,226,286,310,225,270,406,865,767,607,427,342,262,177],"b":[92,29,21,8,4,42,181,495,729,344,222,212,279,242,213,238,374,738,688,614,446,271,234,145],"m":[73,34,19,12,12,52,223,638,1112,573,300,325,396,392,350,371,542,1012,968,684,490,376,282,175],"t":[68,32,17,11,11,47,207,602,1038,535,282,304,377,365,327,340,512,958,902,635,460,351,264,166]},{"d":"2012-08-03","u":1,"r":[71,43,14,6,12,37,163,421,668,396,249,263,338,345,331,380,492,741,671,469,389,278,202,196],"b":[97,54,26,12,8,37,139,410,676,363,231,251,299,314,326,323,499,699,622,516,354,260,199,189],"m":[78,37,20,13,13,56,240,686,1194,615,323,349,426,420,376,398,582,1087,1040,734,527,404,303,188],"t":[77,36,20,12,13,53,229,671,1154,542,289,311,379,370,332,387,525,974,920,648,469,358,294,181]},{"d":"2012-08-04","u":0,"r":[161,122,84,30,13,17,49,67,181,278,396,470,547,527,472,489,450,492,490,397,312,289,269,222],"b":[191,80,90,43,11,14,50,76,163,337,395,457,487,498,494,497,487,479,481,338,233,300,276,208],"m":[186,145,115,57,19,19,36,86,218,365,550,655,752,765,736,706,689,614,553,448,344,281,231,170],"t":[184,142,113,57,19,19,35,86,213,355,526,633,728,719,714,693,672,617,547,454,355,288,234,176]},{"d":"2012-08-05","u":0,"r":[153,87,73,41,14,19,19,68,108,229,364,437,491,523,526,450,421,382,229,185,193,208,157,87],"b":[188,158,112,55,13,17,18,40,127,226,381,509,511,483,522,501,521,531,419,443,303,271,148,100],"m":[174,136,107,53,18,18,34,81,204,342,515,614,704,716,690,661,645,576,518,420,322,263,217,159],"t":[172,135,108,54,18,18,33,80,199,331,482,576,661,659,649,640,623,565,246,380,296,249,207,144]},{"d":"2012-08-06","u":1,"r":[33,11,5,5,11,25,141,407,605,276,213,260,285,289,287,274,451,858,843,640,457,317,207,113],"b":[58,19,8,3,5,47,161,469,751,293,189,215,278,226,254,236,425,827,812,665,462,322,230,150],"m":[68,32,18,11,12,49,211,603,1051,542,284,307,375,370,331,350,512,956,915,646,464,356,267,166],"t":[61,31,16,5,11,48,192,322,909,263,260,283,330,351,315,340,499,947,904,617,442,334,256,159]},{"d":"2012-08-07","u":1,"r":[47,18,13,6,9,36,179,502,705,327,250,214,283,253,261,306,445,868,814,610,448,317,224,138],"b":[38,21,8,6,6,45,194,513,760,333,227,224,248,288,260,144,402,820,857,614,452,352,257,147],"m":[69,32,18,11,12,49,211,605,1053,543,284,308,376,371,332,351,513,958,917,648,464,356,267,166],"t":[64,30,17,10,11,47,190,538,915,453,238,259,327,319,288,332,250,828,787,554,399,301,248,155]},{"d":"2012-08-08","u":1,"r":[58,23,6,7,7,43,173,482,737,341,214,239,280,313,236,278,441,858,862,686,500,381,233,136],"b":[47,33,13,7,4,49,185,487,681,350,236,234,284,280,263,295,479,837,891,652,513,320,288,152],"m":[66,31,17,11,11,47,204,583,1016,523,274,297,362,357,320,338,495,924,884,624,448,344,258,160],"t":[64,31,17,10,11,42,188,527,929,473,250,268,329,319,284,312,450,842,801,599,434,333,248,158]},{"d":"2012-08-09","u":1,"r":[67,28,14,6,10,41,167,475,698,353,205,260,277,281,247,267,417,810,811,623,478,336,259,156],"b":[63,42,11,6,9,41,183,473,739,343,181,226,286,310,225,270,406,865,767,607,427,342,262,177],"m":[73,35,19,12,12,52,226,646,1125,580,304,329,401,396,355,375,548,1024,980,692,496,381,285,177],"t":[70,32,18,11,10,44,209,557,1047,540,284,311,381,370,334,361,521,993,864,651,461,324,236,159]},{"d":"2012-08-10","u":1,"r":[85,41,20,9,7,33,44,133,119,220,193,251,315,290,307,324,467,730,640,492,370,286,218,192],"b":[71,43,14,6,12,37,163,421,668,396,249,263,338,345,331,380,492,741,671,469,389,278,202,196],"m":[79,37,21,13,13,56,242,694,1208,622,326,353,431,425,381,403,588,1099,1052,743,533,409,306,190],"t":[77,37,20,12,7,29,120,338,557,490,276,164,368,365,352,387,558,1067,991,704,506,388,290,184]},{"d":"2012-08-11","u":0,"r":[180,116,85,21,10,11,23,62,162,271,407,499,546,569,538,562,531,512,300,275,160,128,168,163],"b":[161,122,84,30,13,17,49,67,181,278,396,470,547,527,472,489,450,492,490,397,312,289,269,222],"m":[188,147,116,58,19,19,36,87,220,369,556,663,761,774,745,714,697,622,559,454,348,284,234,172],"t":[185,140,58,28,18,18,31,81,200,334,514,610,708,724,716,702,682,315,466,371,168,238,198,88]},{"d":"2012-08-12","u":0,"r":[120,113,86,48,10,10,16,39,119,217,328,449,505,543,579,577,513,505,491,465,300,220,181,110],"b":[153,87,73,41,14,19,19,68,108,229,364,437,491,523,526,450,421,382,229,185,193,208,157,87],"m":[176,137,109,54,18,18,34,82,206,346,521,621,713,725,698,669,653,582,524,425,326,266,219,161],"t":[150,124,102,50,17,17,33,77,195,331,478,590,669,677,666,650,632,585,516,427,327,266,215,159]},{"d":"2012-08-13","u":1,"r":[47,14,9,6,11,36,159,436,673,305,199,245,276,254,248,274,464,818,812,555,432,290,192,128],"b":[33,11,5,5,11,25,141,407,605,276,213,260,285,289,287,274,451,858,843,640,457,317,207,113],"m":[69,33,18,11,12,50,213,610,1063,548,287,311,379,374,335,354,518,968,926,654,469,360,270,168],"t":[66,31,17,11,11,47,199,588,981,500,260,301,371,360,326,352,509,965,886,617,447,337,260,160]},{"d":"2012-08-14","u":1,"r":[60,27,11,3,5,36,64,179,618,402,208,196,300,286,255,283,458,812,854,627,436,308,189,167],"b":[47,18,13,6,9,36,179,502,705,327,250,214,283,253,261,306,445,868,814,610,448,317,224,138],"m":[70,33,18,11,12,50,214,612,1066,549,288,311,380,375,336,355,519,970,928,655,470,361,270,168],"t":[66,31,16,10,10,43,105,518,865,458,250,283,360,352,317,340,497,480,859,605,432,339,255,161]},{"d":"2012-08-15","u":1,"r":[60,37,8,11,4,39,172,492,682,367,233,235,307,294,255,266,431,851,848,649,427,315,226,138],"b":[58,23,6,7,7,43,173,482,737,341,214,239,280,313,236,278,441,858,862,686,500,381,233,136],"m":[67,32,17,11,11,48,206,590,1027,529,277,300,366,362,324,342,500,935,894,632,453,348,260,162],"t":[67,32,18,10,11,46,199,533,933,474,242,264,352,323,285,333,488,906,872,595,434,333,254,157]},{"d":"2012-08-16","u":1,"r":[76,21,15,4,5,37,165,464,682,337,199,274,343,300,248,260,419,897,832,677,514,356,254,226],"b":[67,28,14,6,10,41,167,475,698,353,205,260,277,281,247,267,417,810,811,623,478,336,259,156],"m":[74,35,19,12,13,53,228,653,1138,586,307,332,406,401,359,379,554,1036,991,700,502,385,289,179],"t":[68,32,18,11,11,46,202,598,1060,550,287,316,394,384,341,368,536,1012,962,673,491,368,277,172]},{"d":"2012-08-17","u":1,"r":[88,54,19,6,9,36,157,379,668,378,231,303,365,357,328,383,488,791,669,491,359,255,213,121],"b":[85,41,20,9,7,33,44,133,119,220,193,251,315,290,307,324,467,730,640,492,370,286,218,192],"m":[80,38,21,13,14,57,245,702,1222,630,330,357,436,430,385,407,595,1112,1064,751,539,414,310,193],"t":[78,36,20,12,13,54,227,655,1160,595,312,339,428,419,373,406,546,1112,978,662,476,349,148,92]},{"d":"2012-08-18","u":0,"r":[105,92,43,30,13,9,27,64,189,292,480,536,654,644,598,596,641,635,554,488,341,338,261,235],"b":[180,116,85,21,10,11,23,62,162,271,407,499,546,569,538,562,531,512,300,275,160,128,168,163],"m":[190,148,117,58,20,20,37,88,223,374,563,671,770,783,753,722,705,629,566,459,352,288,237,174],"t":[161,70,56,54,18,18,33,78,204,341,521,630,746,734,735,717,697,632,558,454,355,275,228,168]},{"d":"2012-08-19","u":0,"r":[187,131,119,55,26,11,20,41,124,270,425,272,298,162,149,276,356,343,377,341,274,190,56,46],"b":[120,113,86,48,10,10,16,39,119,217,328,449,505,543,579,577,513,505,491,465,300,220,181,110],"m":[178,139,110,54,18,18,34,82,209,350,527,628,721,733,706,676,660,589,530,430,329,269,222,163],"t":[172,130,94,48,16,15,30,70,174,285,425,279,320,312,315,538,532,462,410,350,273,127,181,138]},{"d":"2012-08-20","u":1,"r":[26,10,5,3,7,37,161,442,655,357,193,241,282,291,275,309,460,893,815,299,261,245,161,102],"b":[47,14,9,6,11,36,159,436,673,305,199,245,276,254,248,274,464,818,812,555,432,290,192,128],"m":[70,33,18,11,12,50,216,617,1075,554,290,314,383,378,339,358,524,979,936,661,474,364,273,170],"t":[56,29,16,10,10,41,180,516,880,451,231,274,313,340,309,334,485,902,718,510,368,299,211,133]},{"d":"2012-08-21","u":1,"r":[59,33,8,3,4,34,169,519,723,328,178,256,305,331,302,302,467,878,625,476,358,280,232,136],"b":[60,27,11,3,5,36,64,179,618,402,208,196,300,286,255,283,458,812,854,627,436,308,189,167],"m":[70,33,18,11,12,50,216,619,1078,555,291,315,384,379,340,359,525,981,938,663,475,365,273,170],"t":[55,26,14,9,10,42,182,540,911,482,255,285,360,355,321,347,504,922,868,296,410,314,238,146]},{"d":"2012-08-22","u":1,"r":[55,21,17,7,8,40,187,553,740,376,225,267,312,316,266,316,460,783,683,580,391,351,281,140],"b":[60,37,8,11,4,39,172,492,682,367,233,235,307,294,255,266,431,851,848,649,427,315,226,138],"m":[68,32,18,11,11,48,208,596,1039,535,280,304,370,366,327,346,506,946,905,639,458,352,264,164],"t":[61,29,16,10,10,44,199,551,958,502,262,286,358,352,315,339,259,492,442,526,409,314,240,148]},{"d":"2012-08-23","u":1,"r":[60,25,20,9,6,37,192,481,707,412,233,278,332,346,305,305,465,820,941,633,474,329,198,157],"b":[76,21,15,4,5,37,165,464,682,337,199,274,343,300,248,260,419,897,832,677,514,356,254,226],"m":[75,35,20,12,13,54,231,661,1151,593,311,336,410,405,363,384,561,1047,1002,708,508,390,292,181],"t":[66,31,17,11,11,47,184,533,950,492,284,313,393,382,334,361,521,992,936,654,463,355,248,152]},{"d":"2012-08-24","u":1,"r":[111,42,16,8,8,38,151,425,744,389,262,281,371,351,338,350,515,812,736,536,363,306,251,178],"b":[88,54,19,6,9,36,157,379,668,378,231,303,365,357,328,383,488,791,669,491,359,255,213,121],"m":[81,38,21,13,14,58,248,710,1236,637,334,361,441,435,390,412,602,1125,1076,760,545,418,314,195],"t":[70,33,20,12,12,54,210,606,1048,562,298,319,394,388,371,366,532,994,921,658,469,363,277,170]},{"d":"2012-08-25","u":0,"r":[135,115,79,38,12,14,30,102,162,288,442,457,584,517,482,233,434,403,383,354,241,208,182,158],"b":[105,92,43,30,13,9,27,64,189,292,480,536,654,644,598,596,641,635,554,488,341,338,261,235],"m":[192,150,119,59,20,20,37,89,225,378,569,678,778,792,762,731,713,636,572,464,356,291,240,176],"t":[178,136,105,58,18,17,32,77,192,321,476,575,385,665,357,581,573,520,466,380,167,256,213,148]},{"d":"2012-08-26","u":0,"r":[134,134,116,53,16,16,21,34,133,263,385,482,626,541,377,391,173,233,264,292,211,166,114,80],"b":[187,131,119,55,26,11,20,41,124,270,425,272,298,162,149,276,356,343,377,341,274,190,56,46],"m":[180,140,111,55,18,19,35,83,211,354,533,635,729,742,714,684,668,596,536,435,333,272,224,164],"t":[160,126,92,47,16,17,31,75,192,313,482,573,340,324,574,300,292,493,405,342,289,241,194,147]},{"d":"2012-08-27","u":1,"r":[32,7,8,4,12,36,145,433,699,342,206,229,283,288,246,282,444,845,834,573,416,278,161,114],"b":[26,10,5,3,7,37,161,442,655,357,193,241,282,291,275,309,460,893,815,299,261,245,161,102],"m":[71,33,18,11,12,51,218,624,1088,560,294,318,388,383,343,363,530,990,947,669,480,368,276,171],"t":[62,29,16,10,11,45,197,578,975,487,264,290,360,353,322,344,500,964,907,614,448,338,251,158]},{"d":"2012-08-28","u":1,"r":[38,21,15,4,8,42,147,269,693,395,204,218,297,288,251,317,480,864,818,597,435,314,216,109],"b":[59,33,8,3,4,34,169,519,723,328,178,256,305,331,302,302,467,878,625,476,358,280,232,136],"m":[71,34,18,12,12,51,219,626,1090,562,294,318,389,384,344,363,531,992,949,670,481,369,276,172],"t":[66,31,17,10,11,43,186,528,889,462,269,296,368,362,325,355,517,974,919,638,459,352,263,163]},{"d":"2012-08-29","u":1,"r":[47,14,6,9,10,40,181,554,808,348,178,253,360,300,301,338,493,870,812,643,427,313,235,157],"b":[55,21,17,7,8,40,187,553,740,376,225,267,312,316,266,316,460,783,683,580,391,351,281,140],"m":[68,32,18,11,12,49,211,603,1051,542,284,307,375,370,331,350,512,956,915,646,464,356,267,166],"t":[66,31,17,10,11,45,196,582,1007,528,274,296,372,357,322,348,509,972,905,615,441,335,256,161]},{"d":"2012-08-30","u":1,"r":[65,23,17,5,8,35,163,532,754,396,234,276,294,290,273,338,482,844,853,610,471,307,291,152],"b":[60,25,20,9,6,37,192,481,707,412,233,278,332,346,305,305,465,820,941,633,474,329,198,157],"m":[76,36,20,12,13,54,234,668,1164,600,314,340,415,410,367,388,567,1060,1014,716,514,394,295,184],"t":[68,33,18,11,12,49,203,605,1056,550,287,321,389,375,334,366,535,1032,976,675,480,359,269,169]},{"d":"2012-08-31","u":1,"r":[82,32,20,5,7,29,108,421,690,398,256,309,410,368,436,526,528,617,546,452,356,303,277,174],"b":[111,42,16,8,8,38,151,425,744,389,262,281,371,351,338,350,515,812,736,536,363,306,251,178],"m":[82,39,21,13,14,58,251,718,1250,644,338,365,446,440,394,417,609,1138,1089,769,552,423,317,197],"t":[76,36,20,12,13,53,214,598,1088,604,316,363,447,430,382,411,597,1129,1076,748,546,409,312,194]},{"d":"2012-09-01","u":0,"r":[168,79,69,35,12,22,36,66,162,237,417,492,471,504,514,563,462,463,442,392,207,104,78,145],"b":[135,115,79,38,12,14,30,102,162,288,442,457,584,517,482,233,434,403,383,354,241,208,182,158],"m":[174,135,106,53,17,18,34,78,193,321,488,596,698,708,682,668,653,579,508,415,318,259,217,156],"t":[198,150,119,60,20,20,37,86,211,344,506,602,683,685,684,668,645,582,517,248,191,140,204,166]},{"d":"2012-09-02","u":0,"r":[99,73,84,42,22,12,15,42,129,232,388,489,545,493,457,355,474,503,500,292,104,171,166,123],"b":[134,134,116,53,16,16,21,34,133,263,385,482,626,541,377,391,173,233,264,292,211,166,114,80],"m":[163,126,99,49,16,16,31,73,181,301,457,559,653,663,638,625,612,542,476,389,297,242,203,146],"t":[152,129,103,52,17,17,30,76,190,293,435,531,350,343,335,333,608,560,486,365,285,261,112,82]},{"d":"2012-09-03","u":0,"r":[104,55,40,28,11,4,15,43,127,229,359,459,543,566,512,449,500,498,482,374,261,184,121,70],"b":[32,7,8,4,12,36,145,433,699,342,206,229,283,288,246,282,444,845,834,573,416,278,161,114],"m":[146,113,89,44,14,15,28,65,162,269,409,500,585,594,572,560,547,485,426,348,266,217,182,130],"t":[127,102,86,44,14,14,27,66,152,247,374,448,520,514,541,528,513,465,417,343,267,220,164,123]},{"d":"2012-09-04","u":1,"r":[29,24,5,10,8,38,172,493,632,323,172,198,287,275,274,292,458,856,839,552,385,268,179,95],"b":[38,21,15,4,8,42,147,269,693,395,204,218,297,288,251,317,480,864,818,597,435,314,216,109],"m":[64,30,16,10,10,45,197,548,934,477,252,280,348,343,307,332,486,903,843,600,429,328,251,152],"t":[61,31,17,10,10,43,191,535,999,471,243,265,354,356,317,340,481,911,861,617,448,341,262,163]},{"d":"2012-09-05","u":1,"r":[37,13,9,4,5,40,210,500,725,290,235,217,266,234,211,245,430,863,839,662,412,296,219,150],"b":[47,14,6,9,10,40,181,554,808,348,178,253,360,300,301,338,493,870,812,643,427,313,235,157],"m":[62,29,16,10,10,44,190,528,901,460,243,270,336,331,296,320,469,870,812,578,414,316,242,146],"t":[68,32,18,11,12,45,213,553,1030,523,249,272,355,350,317,332,481,918,861,613,431,334,255,158]},{"d":"2012-09-06","u":1,"r":[65,18,8,9,8,38,200,482,646,123,49,62,137,191,216,270,416,808,835,558,406,272,217,169],"b":[65,23,17,5,8,35,163,532,754,396,234,276,294,290,273,338,482,844,853,610,471,307,291,152],"m":[69,32,18,11,11,48,210,585,998,510,270,299,372,366,328,355,519,964,900,640,458,351,268,162],"t":[65,31,19,12,11,48,206,578,573,270,138,155,334,324,318,350,504,956,905,622,444,327,250,158]},{"d":"2012-09-07","u":1,"r":[96,29,11,9,8,40,140,486,719,344,224,296,323,354,253,331,470,772,792,568,391,301,299,248],"b":[82,32,20,5,7,29,108,421,690,398,256,309,410,368,436,526,528,617,546,452,356,303,277,174],"m":[74,35,19,12,12,52,226,628,1072,548,290,321,399,394,353,381,558,1036,966,688,492,377,288,174],"t":[73,34,19,12,13,53,229,653,1134,587,307,342,424,412,367,400,581,1090,1030,726,521,389,298,177]},{"d":"2012-09-08","u":0,"r":[150,117,77,43,11,15,34,82,230,348,422,578,694,668,626,512,114,171,167,215,194,181,194,133],"b":[168,79,69,35,12,22,36,66,162,237,417,492,471,504,514,563,462,463,442,392,207,104,78,145],"m":[176,137,108,53,18,18,34,79,195,325,494,603,706,716,690,675,660,586,514,420,321,262,220,157],"t":[180,131,113,53,17,17,33,84,216,354,530,643,745,748,739,305,296,278,247,206,278,237,194,147]},{"d":"2012-09-09","u":0,"r":[124,124,96,46,28,55,35,70,170,299,495,585,757,729,647,696,701,671,560,496,356,206,189,92],"b":[99,73,84,42,22,12,15,42,129,232,388,489,545,493,457,355,474,503,500,292,104,171,166,123],"m":[165,128,101,50,16,17,32,74,183,304,463,565,661,671,646,633,618,548,481,393,301,245,206,147],"t":[142,121,93,47,15,15,28,70,182,314,469,578,656,675,695,676,636,583,505,426,318,254,204,149]},{"d":"2012-09-10","u":1,"r":[41,18,17,12,5,40,180,447,730,361,210,236,332,323,340,346,488,871,968,633,390,285,159,93],"b":[104,55,40,28,11,4,15,43,127,229,359,459,543,566,512,449,500,498,482,374,261,184,121,70],"m":[65,30,17,10,11,46,199,553,943,482,255,283,351,346,310,335,491,911,850,605,433,331,253,154],"t":[63,29,16,9,10,41,177,516,936,498,262,284,355,348,317,346,500,947,870,614,437,314,232,146]},{"d":"2012-09-11","u":1,"r":[32,10,6,8,9,44,211,596,750,358,196,247,316,328,255,326,536,970,877,596,461,310,216,109],"b":[29,24,5,10,8,38,172,493,632,323,172,198,287,275,274,292,458,856,839,552,385,268,179,95],"m":[65,30,17,10,11,46,199,554,945,483,255,283,352,347,311,336,492,913,852,606,434,332,254,154],"t":[58,26,14,9,9,37,161,490,886,496,265,292,358,357,322,354,514,975,876,604,409,303,230,140]},{"d":"2012-09-12","u":1,"r":[49,21,11,7,5,48,205,557,770,328,205,232,352,323,278,318,509,925,977,635,470,306,212,127],"b":[37,13,9,4,5,40,210,500,725,290,235,217,266,234,211,245,430,863,839,662,412,296,219,150],"m":[63,29,16,10,10,44,192,534,911,466,246,273,340,335,300,324,474,880,822,585,418,320,244,148],"t":[56,27,15,9,9,40,175,506,918,481,253,287,368,363,321,351,510,949,876,604,427,318,230,144]},{"d":"2012-09-13","u":1,"r":[57,28,9,11,6,57,195,571,758,338,212,254,297,283,274,352,491,884,852,674,463,317,251,170],"b":[65,18,8,9,8,38,200,482,646,123,49,62,137,191,216,270,416,808,835,558,406,272,217,169],"m":[69,33,18,11,12,49,213,592,1009,516,273,302,376,371,332,359,525,975,910,648,464,355,271,164],"t":[63,29,16,10,10,43,181,545,953,508,272,304,382,377,342,367,537,1012,915,619,440,340,252,154]},{"d":"2012-09-14","u":1,"r":[87,41,30,14,12,41,152,454,766,347,246,280,409,408,371,367,563,894,808,579,404,312,229,195],"b":[96,29,11,9,8,40,140,486,719,344,224,296,323,354,253,331,470,772,792,568,391,301,299,248],"m":[75,35,19,12,12,53,229,636,1084,554,293,325,404,398,357,385,564,1048,978,696,498,381,291,176],"t":[70,33,18,11,12,49,210,559,1011,516,285,308,388,376,345,370,535,1096,1059,717,512,377,277,177]},{"d":"2012-09-15","u":0,"r":[207,109,93,37,6,16,33,73,212,342,442,627,706,704,715,654,783,729,614,478,330,296,279,229],"b":[150,117,77,43,11,15,34,82,230,348,422,578,694,668,626,512,114,171,167,215,194,181,194,133],"m":[178,138,109,54,18,18,34,80,198,329,500,610,714,724,698,683,668,592,520,425,325,265,222,159],"t":[174,139,107,56,17,19,34,80,202,350,522,635,736,744,739,667,636,577,504,446,340,262,217,156]},{"d":"2012-09-16","u":0,"r":[151,117,89,48,8,13,35,71,128,296,490,559,656,694,635,557,596,570,481,403,324,191,127,94],"b":[124,124,96,46,28,55,35,70,170,299,495,585,757,729,647,696,701,671,560,496,356,206,189,92],"m":[167,130,102,50,17,17,32,75,185,308,468,572,668,678,653,640,626,555,487,398,304,248,208,149],"t":[154,121,94,45,15,15,28,66,176,304,472,574,666,657,663,634,612,568,478,404,307,251,194,142]},{"d":"2012-09-17","u":1,"r":[45,21,13,7,11,45,164,492,683,299,202,252,295,343,332,338,453,842,774,486,340,233,129,70],"b":[41,18,17,12,5,40,180,447,730,361,210,236,332,323,340,346,488,871,968,633,390,285,159,93],"m":[66,31,17,10,11,46,201,559,954,487,258,286,356,350,314,339,496,922,860,612,438,335,256,155],"t":[60,28,15,9,10,39,169,511,889,476,237,252,309,333,274,297,428,818,754,535,390,170,130,78]},{"d":"2012-09-18","u":1,"r":[13,5,4,6,7,48,167,356,672,293,160,151,88,114,143,36,141,338,281,324,290,207,151,78],"b":[32,10,6,8,9,44,211,596,750,358,196,247,316,328,255,326,536,970,877,596,461,310,216,109],"m":[66,31,17,10,11,46,202,561,956,488,258,286,356,351,314,340,498,924,862,614,439,336,256,156],"t":[32,15,8,9,10,43,188,528,918,458,139,257,181,313,142,156,227,431,708,502,367,281,123,130]},{"d":"2012-09-19","u":1,"r":[26,12,3,5,10,56,172,545,797,362,192,247,313,289,286,311,466,886,892,611,409,349,229,123],"b":[49,21,11,7,5,48,205,557,770,328,205,232,352,323,278,318,509,925,977,635,470,306,212,127],"m":[63,30,16,10,10,45,194,540,922,471,249,276,343,338,303,328,480,891,831,592,423,324,247,150],"t":[56,26,14,9,9,39,185,520,884,454,242,278,340,332,304,330,480,886,823,566,386,281,213,129]},{"d":"2012-09-20","u":1,"r":[58,18,11,6,6,56,170,534,790,355,190,243,290,336,298,291,457,976,900,603,417,274,287,154],"b":[57,28,9,11,6,57,195,571,758,338,212,254,297,283,274,352,491,884,852,674,463,317,251,170],"m":[70,33,18,11,12,50,215,599,1021,522,276,306,380,375,336,363,531,987,921,655,469,359,274,166],"t":[60,26,14,8,9,38,166,478,889,493,262,300,368,363,321,353,505,951,862,592,418,321,234,150]},{"d":"2012-09-21","u":1,"r":[66,49,14,12,10,49,165,503,757,383,225,321,389,421,412,423,567,846,805,588,369,312,295,186],"b":[87,41,30,14,12,41,152,454,766,347,246,280,409,408,371,367,563,894,808,579,404,312,229,195],"m":[76,36,19,12,12,53,231,643,1096,560,296,329,409,403,361,390,571,1060,989,704,504,385,294,178],"t":[69,32,18,10,11,46,204,589,1032,549,298,334,415,410,366,395,575,1068,997,690,490,365,279,176]},{"d":"2012-09-22","u":0,"r":[172,124,83,45,15,17,41,77,218,377,474,626,688,707,654,750,680,646,598,407,325,261,239,171],"b":[207,109,93,37,6,16,33,73,212,342,442,627,706,704,715,654,783,729,614,478,330,296,279,229],"m":[180,140,110,54,18,18,35,81,200,332,505,617,722,733,706,691,676,599,526,430,329,268,225,161],"t":[179,134,104,53,18,18,33,81,204,349,520,644,744,753,754,731,706,640,560,464,366,286,233,178]},{"d":"2012-09-23","u":0,"r":[180,142,95,54,10,6,16,57,175,276,489,570,776,702,666,640,691,723,540,413,252,196,138,100],"b":[151,117,89,48,8,13,35,71,128,296,490,559,656,694,635,557,596,570,481,403,324,191,127,94],"m":[168,131,103,51,17,17,32,76,187,311,473,578,676,686,661,647,633,561,492,402,308,251,210,151],"t":[181,125,98,46,14,14,26,64,164,279,436,531,606,641,634,624,607,522,450,365,285,214,192,127]},{"d":"2012-09-24","u":1,"r":[64,18,8,5,8,37,168,530,750,328,198,238,342,328,303,300,516,898,853,590,432,256,172,94],"b":[45,21,13,7,11,45,164,492,683,299,202,252,295,343,332,338,453,842,774,486,340,233,129,70],"m":[66,31,17,10,11,47,204,566,965,493,261,289,360,354,317,343,502,932,870,619,443,339,259,157],"t":[54,25,13,9,9,39,172,476,882,457,242,274,337,346,310,333,474,898,802,550,391,291,223,128]},{"d":"2012-09-25","u":1,"r":[64,13,14,5,9,47,194,556,805,409,170,218,302,305,293,303,495,967,822,539,425,297,188,98],"b":[13,5,4,6,7,48,167,356,672,293,160,151,88,114,143,36,141,338,281,324,290,207,151,78],"m":[66,31,17,10,11,47,204,567,967,494,261,290,360,355,318,344,503,934,872,621,444,340,259,157],"t":[52,24,12,8,8,35,158,444,823,462,245,279,351,345,317,345,499,945,884,604,427,327,250,158]},{"d":"2012-09-26","u":1,"r":[40,29,17,10,14,36,182,532,838,334,185,227,316,340,277,300,468,953,884,627,434,360,215,115],"b":[26,12,3,5,10,56,172,545,797,362,192,247,313,289,286,311,466,886,892,611,409,349,229,123],"m":[64,30,16,10,10,45,196,547,932,476,252,279,347,342,307,331,485,901,841,598,428,328,250,152],"t":[64,30,16,10,10,45,189,525,919,490,246,282,356,352,327,353,516,973,928,638,440,340,133,140]},{"d":"2012-09-27","u":1,"r":[65,21,16,7,8,66,169,558,794,335,208,294,335,326,258,296,472,905,899,559,457,253,47,45],"b":[58,18,11,6,6,56,170,534,790,355,190,243,290,336,298,291,457,976,900,603,417,274,287,154],"m":[71,33,18,11,12,50,218,606,1033,528,279,310,385,379,340,367,538,998,931,663,474,363,277,168],"t":[67,32,18,11,11,48,199,598,1045,548,274,297,369,358,323,350,488,870,830,642,423,179,137,86]},{"d":"2012-09-28","u":1,"r":[17,13,10,7,12,38,138,394,705,426,245,361,380,410,399,392,502,808,667,508,336,237,220,190],"b":[66,49,14,12,10,49,165,503,757,383,225,321,389,421,412,423,567,846,805,588,369,312,295,186],"m":[76,36,20,12,13,54,234,650,1109,567,300,332,413,407,365,394,577,1072,1000,712,510,390,298,181],"t":[38,18,10,11,6,51,201,563,1102,520,274,304,395,386,341,364,526,989,935,378,269,206,265,162]},{"d":"2012-09-29","u":0,"r":[149,101,92,29,14,15,37,73,211,332,472,663,682,686,750,727,722,712,594,470,315,292,221,196],"b":[172,124,83,45,15,17,41,77,218,377,474,626,688,707,654,750,680,646,598,407,325,261,239,171],"m":[182,142,111,55,18,19,35,82,202,336,511,624,730,741,714,699,684,606,532,435,332,271,227,163],"t":[172,135,100,49,18,17,32,72,182,298,468,576,716,714,692,671,669,598,498,390,304,250,198,150]},{"d":"2012-09-30","u":0,"r":[147,116,92,58,7,10,22,57,144,285,479,591,680,594,612,649,648,575,401,257,194,123,91,57],"b":[180,142,95,54,10,6,16,57,175,276,489,570,776,702,666,640,691,723,540,413,252,196,138,100],"m":[170,132,104,52,17,17,33,76,189,315,479,585,684,694,668,655,640,568,498,407,311,254,213,152],"t":[149,117,89,43,14,14,26,60,162,284,463,566,659,657,650,652,634,565,422,180,141,218,173,130]},{"d":"2012-10-01","u":1,"r":[45,18,12,7,10,36,155,483,784,340,179,272,323,305,244,329,459,856,613,516,262,218,207,105],"b":[64,18,8,5,8,37,168,530,750,328,198,238,342,328,303,300,516,898,853,590,432,256,172,94],"m":[53,25,13,8,8,36,153,428,772,407,213,242,304,302,270,295,434,778,728,525,365,276,208,127],"t":[53,24,14,8,8,37,162,453,736,418,241,278,325,315,281,310,448,447,424,499,212,277,122,77]},{"d":"2012-10-02","u":1,"r":[31,11,2,5,10,43,179,260,134,86,45,99,104,154,163,209,374,715,687,395,306,289,240,98],"b":[64,13,14,5,9,47,194,556,805,409,170,218,302,305,293,303,495,967,822,539,425,297,188,98],"m":[53,25,13,8,8,36,154,429,774,408,214,243,305,303,271,296,435,780,730,526,366,277,208,127],"t":[57,26,14,9,10,41,106,297,508,248,126,134,294,285,147,164,236,448,423,300,219,168,221,140]},{"d":"2012-10-03","u":1,"r":[52,19,9,7,11,34,177,515,809,362,175,230,358,279,251,319,478,917,810,593,497,209,241,220],"b":[40,29,17,10,14,36,182,532,838,334,185,227,316,340,277,300,468,953,884,627,434,360,215,115],"m":[51,24,13,8,8,34,148,414,746,393,206,234,294,292,261,285,420,752,704,508,352,267,200,122],"t":[34,28,15,9,10,43,183,512,893,450,261,280,331,319,289,318,466,931,889,631,460,312,258,149]},{"d":"2012-10-04","u":1,"r":[76,25,13,11,10,39,133,391,738,359,177,214,288,294,267,325,497,901,887,534,441,321,232,155],"b":[65,21,16,7,8,66,169,558,794,335,208,294,335,326,258,296,472,905,899,559,457,253,47,45],"m":[57,26,14,9,9,38,164,458,826,436,228,260,326,324,290,316,465,833,779,562,390,296,222,136],"t":[37,29,18,10,11,27,114,568,1037,479,252,285,365,352,333,369,531,1012,928,658,465,347,283,168]},{"d":"2012-10-05","u":1,"r":[102,46,11,16,11,41,137,428,785,384,260,304,468,424,400,470,634,900,761,500,372,267,264,171],"b":[17,13,10,7,12,38,138,394,705,426,245,361,380,410,399,392,502,808,667,508,336,237,220,190],"m":[61,28,15,9,10,41,176,492,887,468,245,279,350,348,311,339,499,894,837,604,419,318,239,146],"t":[72,34,18,12,12,49,212,593,1129,582,319,356,446,423,393,420,612,1136,1007,679,480,375,284,174]},{"d":"2012-10-06","u":0,"r":[191,141,75,56,11,10,30,84,206,395,539,647,743,710,576,620,659,610,495,341,247,215,185,179],"b":[149,101,92,29,14,15,37,73,211,332,472,663,682,686,750,727,722,712,594,470,315,292,221,196],"m":[146,113,88,43,14,14,26,62,162,278,419,524,619,633,608,602,591,506,445,369,274,221,182,131],"t":[170,134,108,53,18,17,32,78,194,339,507,619,751,658,626,674,658,547,473,368,288,227,180,135]},{"d":"2012-10-07","u":0,"r":[127,109,74,22,11,10,23,35,62,86,185,336,392,320,314,306,333,157,106,114,116,113,79,80],"b":[147,116,92,58,7,10,22,57,144,285,479,591,680,594,612,649,648,575,401,257,194,123,91,57],"m":[137,106,82,40,13,13,24,58,151,260,392,491,579,592,570,563,554,474,417,345,256,207,171,123],"t":[134,107,81,39,13,13,25,32,78,121,319,376,427,442,441,235,217,197,175,254,215,167,139,98]},{"d":"2012-10-08","u":0,"r":[51,37,15,10,7,19,59,154,397,332,298,308,341,405,420,370,377,497,456,371,227,151,107,69],"b":[45,18,12,7,10,36,155,483,784,340,179,272,323,305,244,329,459,856,613,516,262,218,207,105],"m":[123,94,74,36,12,12,22,52,135,233,351,439,519,530,510,504,496,424,373,309,229,185,153,110],"t":[97,68,54,27,8,9,17,38,99,170,247,310,366,366,364,206,200,308,274,219,99,139,67,88]},{"d":"2012-10-09","u":1,"r":[31,13,7,3,7,19,143,362,713,382,164,193,260,238,244,254,424,806,784,514,360,225,162,84],"b":[31,11,2,5,10,43,179,260,134,86,45,99,104,154,163,209,374,715,687,395,306,289,240,98],"m":[54,25,14,8,8,36,155,434,782,413,216,246,309,306,274,299,440,789,738,532,370,280,210,128],"t":[41,10,5,3,3,30,130,394,675,339,181,212,259,261,249,262,362,715,656,465,340,249,190,120]},{"d":"2012-10-10","u":1,"r":[33,8,8,6,6,40,175,507,839,366,217,291,390,297,271,319,566,948,844,566,392,269,197,136],"b":[52,19,9,7,11,34,177,515,809,362,175,230,358,279,251,319,478,917,810,593,497,209,241,220],"m":[52,24,13,8,8,35,150,419,754,398,209,237,298,296,264,288,424,760,712,513,356,270,203,124],"t":[47,22,12,8,8,35,152,465,850,467,250,260,316,320,305,329,479,881,750,535,398,294,208,125]},{"d":"2012-10-11","u":1,"r":[42,11,11,3,10,42,159,478,798,355,204,251,326,291,348,460,481,827,692,743,415,260,177,186],"b":[76,25,13,11,10,39,133,391,738,359,177,214,288,294,267,325,497,901,887,534,441,321,232,155],"m":[58,27,14,9,9,39,166,464,836,441,231,263,330,327,293,320,470,842,788,569,395,299,225,137],"t":[56,27,14,9,9,35,151,425,757,397,221,249,305,321,294,317,445,838,738,498,341,262,190,127]},{"d":"2012-10-12","u":1,"r":[68,37,16,6,8,35,143,392,745,400,275,313,387,381,371,455,520,837,642,493,308,190,160,100],"b":[102,46,11,16,11,41,137,428,785,384,260,304,468,424,400,470,634,900,761,500,372,267,264,171],"m":[62,29,16,9,10,42,178,498,898,473,248,282,354,352,315,343,505,905,847,611,424,321,241,148],"t":[56,26,15,8,8,36,150,440,866,534,284,313,382,382,340,344,453,864,794,538,388,282,218,123]},{"d":"2012-10-13","u":0,"r":[249,146,67,15,11,11,28,70,174,266,347,527,573,670,597,615,637,528,473,332,255,204,189,125],"b":[191,141,75,56,11,10,30,84,206,395,539,647,743,710,576,620,659,610,495,341,247,215,185,179],"m":[148,114,89,43,14,14,27,62,163,281,424,530,626,640,616,608,598,512,450,373,277,223,184,133],"t":[125,94,75,35,11,11,21,50,137,236,381,480,566,585,603,605,594,495,435,353,249,203,167,132]},{"d":"2012-10-14","u":0,"r":[111,112,66,28,12,11,24,51,132,223,428,494,562,619,617,568,581,539,453,336,246,196,125,105],"b":[127,109,74,22,11,10,23,35,62,86,185,336,392,320,314,306,333,157,106,114,116,113,79,80],"m":[139,107,84,40,13,13,25,58,153,263,397,496,586,599,576,570,560,479,421,349,259,209,172,124],"t":[123,99,76,40,13,12,24,58,150,248,439,540,665,682,689,672,640,577,466,380,284,240,199,140]},{"d":"2012-10-15","u":1,"r":[48,29,6,4,10,40,147,476,737,359,168,263,284,146,185,260,447,766,592,239,256,206,126,81],"b":[51,37,15,10,7,19,59,154,397,332,298,308,341,405,420,370,377,497,456,371,227,151,107,69],"m":[54,25,14,8,8,36,157,438,790,416,218,248,312,309,277,302,444,796,745,538,373,283,212,130],"t":[59,29,16,10,10,43,187,543,946,271,237,254,179,280,267,312,444,842,409,278,358,305,225,132]},{"d":"2012-10-16","u":1,"r":[48,13,3,2,7,52,172,525,835,355,222,228,325,328,308,346,446,943,838,531,432,195,181,199],"b":[31,13,7,3,7,19,143,362,713,382,164,193,260,238,244,254,424,806,784,514,360,225,162,84],"m":[55,25,14,8,8,37,157,439,792,417,219,249,312,310,277,303,445,798,747,539,374,283,213,130],"t":[54,25,14,8,8,37,160,448,795,433,232,251,293,308,286,308,449,826,760,515,358,270,180,114]},{"d":"2012-10-17","u":1,"r":[49,17,16,7,4,41,178,464,817,382,228,234,332,310,270,301,466,888,884,516,414,329,215,99],"b":[33,8,8,6,6,40,175,507,839,366,217,291,390,297,271,319,566,948,844,566,392,269,197,136],"m":[53,24,13,8,8,35,152,423,763,402,211,240,301,299,267,292,429,769,720,519,361,273,205,125],"t":[45,21,12,7,7,29,142,381,658,342,193,229,291,291,269,299,450,822,758,508,371,260,196,124]},{"d":"2012-10-18","u":1,"r":[57,14,14,5,5,42,153,508,834,387,218,268,377,332,285,353,450,890,788,513,387,283,229,117],"b":[42,11,11,3,10,42,159,478,798,355,204,251,326,291,348,460,481,827,692,743,415,260,177,186],"m":[58,27,15,9,9,39,168,469,845,446,234,266,334,331,296,323,476,852,798,575,400,303,227,139],"t":[55,26,14,8,9,39,168,472,838,419,225,262,339,363,301,312,495,834,776,546,399,292,221,139]},{"d":"2012-10-19","u":1,"r":[56,16,10,5,6,36,131,154,467,389,224,252,332,375,365,395,565,425,233,232,229,206,190,131],"b":[68,37,16,6,8,35,143,392,745,400,275,313,387,381,371,455,520,837,642,493,308,190,160,100],"m":[63,29,16,10,10,42,180,504,908,479,251,285,358,356,318,347,511,915,856,618,429,325,244,149],"t":[66,17,17,11,12,47,116,327,951,475,259,310,408,385,364,384,292,553,891,609,442,328,251,144]},{"d":"2012-10-20","u":0,"r":[123,95,78,29,18,13,31,65,193,363,423,612,703,714,711,711,691,731,521,345,259,296,202,163],"b":[249,146,67,15,11,11,28,70,174,266,347,527,573,670,597,615,637,528,473,332,255,204,189,125],"m":[150,116,90,44,14,14,27,63,165,284,428,536,633,647,623,616,605,517,455,377,280,226,186,134],"t":[148,119,90,44,15,14,28,62,174,310,471,576,680,682,678,658,623,571,490,396,313,237,188,134]},{"d":"2012-10-21","u":0,"r":[154,117,132,41,21,10,26,56,143,269,443,547,675,626,640,623,591,491,413,266,195,166,113,66],"b":[111,112,66,28,12,11,24,51,132,223,428,494,562,619,617,568,581,539,453,336,246,196,125,105],"m":[140,108,84,41,13,13,25,59,155,266,401,502,593,606,583,576,566,485,426,353,262,212,174,126],"t":[139,104,79,38,12,12,25,59,148,268,424,523,618,635,631,615,580,508,452,367,276,199,165,129]},{"d":"2012-10-22","u":1,"r":[31,11,5,6,7,46,144,452,728,360,212,211,283,315,282,296,524,922,786,514,403,174,183,163],"b":[48,29,6,4,10,40,147,476,737,359,168,263,284,146,185,260,447,766,592,239,256,206,126,81],"m":[55,26,14,8,9,37,159,443,799,421,221,251,315,313,280,305,449,805,754,544,378,286,215,131],"t":[49,23,12,8,8,34,140,420,804,420,234,284,359,368,329,362,512,969,789,557,388,283,203,128]},{"d":"2012-10-23","u":1,"r":[37,17,7,1,7,50,158,531,761,334,221,253,378,303,296,346,541,938,826,482,379,295,194,111],"b":[48,13,3,2,7,52,172,525,835,355,222,228,325,328,308,346,446,943,838,531,432,195,181,199],"m":[55,26,14,8,9,37,159,444,801,422,221,252,316,314,281,306,450,807,755,545,378,287,215,132],"t":[52,25,13,8,8,38,150,427,756,405,244,286,336,333,333,360,521,992,879,619,426,316,242,147]},{"d":"2012-10-24","u":1,"r":[46,27,6,4,6,53,173,526,801,373,171,236,316,306,301,308,532,963,858,572,441,313,238,123],"b":[49,17,16,7,4,41,178,464,817,382,228,234,332,310,270,301,466,888,884,516,414,329,215,99],"m":[53,25,13,8,8,36,153,428,772,407,213,242,304,302,270,295,434,778,728,525,365,276,208,127],"t":[62,30,16,9,10,42,175,502,818,413,219,273,352,359,352,366,550,966,927,588,414,318,236,145]},{"d":"2012-10-25","u":1,"r":[76,28,18,8,5,55,171,495,779,343,225,238,319,313,285,305,499,886,809,542,347,271,207,135],"b":[57,14,14,5,5,42,153,508,834,387,218,268,377,332,285,353,450,890,788,513,387,283,229,117],"m":[59,27,15,9,9,40,170,474,855,451,236,269,337,335,300,327,481,862,807,582,404,306,230,140],"t":[66,33,17,9,10,42,181,507,864,431,227,244,310,301,307,345,487,922,815,563,366,280,223,141]},{"d":"2012-10-26","u":1,"r":[71,36,19,13,5,50,144,421,734,403,197,290,392,337,351,448,582,817,665,471,311,292,217,178],"b":[56,16,10,5,6,36,131,154,467,389,224,252,332,375,365,395,565,425,233,232,229,206,190,131],"m":[64,30,16,10,10,43,182,510,918,484,254,289,362,360,322,351,517,926,866,625,434,329,247,151],"t":[66,30,16,10,11,46,200,559,972,485,248,279,354,347,319,355,482,884,841,575,420,326,239,163]},{"d":"2012-10-27","u":0,"r":[142,146,90,26,13,9,31,86,213,328,479,585,668,760,750,711,612,618,456,300,296,209,157,167],"b":[123,95,78,29,18,13,31,65,193,363,423,612,703,714,711,711,691,731,521,345,259,296,202,163],"m":[152,117,91,44,14,14,27,64,167,287,433,542,640,655,630,623,612,523,460,382,283,229,189,136],"t":[159,115,92,50,15,16,29,73,185,301,470,584,711,723,710,594,572,519,461,362,283,233,193,146]},{"d":"2012-10-28","u":0,"r":[117,133,116,79,20,28,39,65,173,330,434,462,491,391,402,301,293,225,154,54,55,46,37,14],"b":[154,117,132,41,21,10,26,56,143,269,443,547,675,626,640,623,591,491,413,266,195,166,113,66],"m":[142,109,85,42,14,14,25,60,157,269,406,508,600,613,590,583,573,490,431,357,265,214,176,127],"t":[84,109,88,45,15,15,28,67,163,268,380,467,504,503,514,497,269,231,183,154,120,104,87,62]},{"d":"2012-10-29","u":1,"r":[22,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"b":[31,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"m":[56,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"t":[27,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"d":"2012-10-30","u":1,"r":[null,null,null,null,null,null,null,null,null,null,null,null,null,116,126,124,98,124,143,115,81,64,66,39],"b":[null,null,null,null,null,null,null,null,null,null,null,null,null,303,296,346,541,938,826,482,379,295,194,111],"m":[null,null,null,null,null,null,null,null,null,null,null,null,null,317,284,310,456,816,764,551,383,290,218,133],"t":[null,null,null,null,null,null,null,null,null,null,null,null,null,98,87,93,136,259,247,482,223,169,141,89]},{"d":"2012-10-31","u":1,"r":[16,8,7,3,5,24,116,337,621,297,168,189,241,213,224,230,424,723,584,410,268,192,165,101],"b":[46,27,6,4,6,53,173,526,801,373,171,236,316,306,301,308,532,963,858,572,441,313,238,123],"m":[54,25,14,8,8,36,155,433,781,412,216,245,308,306,274,298,439,787,737,531,369,280,210,128],"t":[34,16,9,5,6,25,119,305,595,315,171,171,252,259,214,248,334,601,574,414,302,232,172,109]},{"d":"2012-11-01","u":1,"r":[60,30,20,15,10,40,148,420,680,331,146,170,221,248,185,214,344,689,678,452,296,267,202,120],"b":[76,28,18,8,5,55,171,495,779,343,225,238,319,313,285,305,499,886,809,542,347,271,207,135],"m":[52,24,12,8,8,34,150,414,727,390,212,242,310,304,281,298,428,785,724,504,362,272,202,123],"t":[48,19,11,7,7,33,145,398,674,195,98,106,136,239,216,232,338,375,616,437,303,232,182,109]},{"d":"2012-11-02","u":1,"r":[50,24,10,3,7,26,122,357,687,382,204,221,292,294,262,306,421,638,522,374,221,156,149,119],"b":[71,36,19,13,5,50,144,421,734,403,197,290,392,337,351,448,582,817,665,471,311,292,217,178],"m":[56,26,14,8,9,37,161,445,781,419,227,260,333,327,302,321,460,843,777,542,388,292,217,133],"t":[50,22,12,7,7,32,142,368,727,385,219,259,317,294,244,264,396,752,660,468,324,249,205,122]},{"d":"2012-11-03","u":0,"r":[108,89,46,28,16,9,21,59,142,219,328,340,394,449,455,448,400,410,297,239,181,166,146,148],"b":[142,146,90,26,13,9,31,86,213,328,479,585,668,760,750,711,612,618,456,300,296,209,157,167],"m":[133,102,78,39,13,12,24,56,142,249,388,488,588,594,590,569,544,477,413,331,253,203,165,120],"t":[124,90,72,36,11,11,21,51,132,214,356,391,444,442,434,426,414,376,334,302,223,184,144,108]},{"d":"2012-11-04","u":0,"r":[102,165,37,11,9,5,16,50,149,217,360,445,504,493,509,449,435,327,237,227,141,87,79,53],"b":[117,133,116,79,20,28,39,65,173,330,434,462,491,391,402,301,293,225,154,54,55,46,37,14],"m":[125,95,73,36,12,12,22,52,133,233,363,457,551,557,553,533,510,446,387,310,237,190,155,112],"t":[101,68,62,30,9,9,19,42,116,201,310,408,462,485,482,470,457,376,334,282,196,153,127,87]},{"d":"2012-11-05","u":1,"r":[23,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"b":[22,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"m":[49,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"t":[37,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"d":"2012-11-06","u":1,"r":[null,null,null,null,null,null,null,null,null,null,null,null,null,278,240,272,402,627,497,371,228,151,153,205],"b":[null,null,null,null,null,null,null,null,null,null,null,null,null,116,126,124,98,124,143,115,81,64,66,39],"m":[null,null,null,null,null,null,null,null,null,null,null,null,null,288,266,283,405,744,685,478,342,257,191,117],"t":[null,null,null,null,null,null,null,null,null,null,null,null,null,220,208,212,309,549,520,350,253,181,138,94]},{"d":"2012-11-07","u":1,"r":[283,92,74,11,9,27,118,319,601,368,178,147,212,181,161,198,273,517,465,319,256,126,60,40],"b":[16,8,7,3,5,24,116,337,621,297,168,189,241,213,224,230,424,723,584,410,268,192,165,101],"m":[47,22,11,7,7,31,137,378,664,356,193,221,283,278,256,272,391,717,661,460,330,248,184,113],"t":[36,16,9,5,6,25,104,293,492,245,134,161,197,191,170,184,268,507,484,324,253,194,80,47]},{"d":"2012-11-08","u":1,"r":[15,12,6,null,10,35,124,423,668,275,161,171,235,228,182,233,339,592,507,373,245,233,161,87],"b":[60,30,20,null,10,40,148,420,680,331,146,170,221,248,185,214,344,689,678,452,296,267,202,120],"m":[52,24,13,null,8,34,152,419,735,395,214,245,314,308,284,302,433,794,732,510,366,275,204,125],"t":[20,10,10,null,6,29,138,369,662,350,179,212,288,307,274,296,415,748,708,478,348,250,180,113]},{"d":"2012-11-09","u":1,"r":[55,20,12,9,14,27,131,341,693,327,197,251,262,299,274,356,434,654,496,361,255,199,163,162],"b":[50,24,10,3,7,26,122,357,687,382,204,221,292,294,262,306,421,638,522,374,221,156,149,119],"m":[56,26,14,8,9,37,163,450,790,424,230,263,337,330,305,324,465,853,786,548,393,295,219,134],"t":[52,23,13,8,8,34,129,363,734,389,210,248,334,338,301,327,474,820,783,439,340,244,188,110]},{"d":"2012-11-10","u":0,"r":[122,76,44,20,6,10,16,71,146,259,350,466,606,651,627,567,605,501,359,283,192,220,193,146],"b":[108,89,46,28,16,9,21,59,142,219,328,340,394,449,455,448,400,410,297,239,181,166,146,148],"m":[135,103,79,39,13,12,24,56,144,252,392,494,595,601,597,575,551,482,418,334,256,205,167,121],"t":[113,83,70,34,10,10,17,44,129,237,384,456,617,668,683,637,648,544,426,376,281,208,163,117]},{"d":"2012-11-11","u":0,"r":[124,108,70,48,11,12,19,68,119,273,405,504,585,686,654,724,653,493,405,277,200,171,134,109],"b":[102,165,37,11,9,5,16,50,149,217,360,445,504,493,509,449,435,327,237,227,141,87,79,53],"m":[126,96,74,37,12,12,23,52,134,236,367,463,557,563,559,539,516,452,391,313,240,192,157,113],"t":[109,86,64,34,10,10,19,45,116,214,346,472,587,626,684,630,590,532,459,356,254,207,164,123]},{"d":"2012-11-12","u":0,"r":[49,30,20,4,4,24,71,264,540,397,266,367,419,420,444,382,434,596,551,353,304,155,112,63],"b":[23,8,6,4,16,39,139,461,648,257,142,150,244,222,196,231,360,638,542,372,241,152,115,53],"m":[113,86,66,33,11,10,20,47,120,211,329,414,499,504,501,482,462,404,350,280,215,172,140,101],"t":[112,83,66,33,11,10,19,48,125,210,336,430,524,553,534,504,490,444,367,318,221,110,164,117]},{"d":"2012-11-13","u":1,"r":[23,5,11,5,9,18,50,107,211,110,94,155,196,218,203,217,310,608,559,356,223,187,135,84],"b":[19,8,2,4,7,41,149,387,588,363,230,216,248,278,240,272,402,627,497,371,228,151,153,205],"m":[50,23,12,7,8,33,144,396,696,374,203,232,297,291,269,286,410,752,693,483,346,260,193,118],"t":[56,13,6,3,7,28,68,190,322,162,79,169,222,219,218,249,347,587,561,378,262,201,135,85]},{"d":"2012-11-14","u":1,"r":[24,12,1,5,6,39,146,415,691,332,171,151,240,214,181,260,321,583,567,396,267,213,173,87],"b":[283,92,74,11,9,27,118,319,601,368,178,147,212,181,161,198,273,517,465,319,256,126,60,40],"m":[48,22,12,7,7,31,139,382,671,360,195,223,286,281,260,276,395,725,668,466,334,251,186,114],"t":[36,16,8,5,5,22,106,296,572,304,166,177,229,235,209,226,312,558,529,356,260,198,142,78]},{"d":"2012-11-15","u":1,"r":[34,16,7,null,5,37,147,410,646,323,153,166,213,217,201,217,342,563,573,386,285,224,153,125],"b":[15,12,6,null,10,35,124,423,668,275,161,171,235,228,182,233,339,592,507,373,245,233,161,87],"m":[53,24,13,null,8,35,154,424,744,399,216,248,317,311,288,306,438,804,740,516,370,278,206,126],"t":[34,16,8,null,6,28,122,344,585,308,156,177,228,235,209,225,313,593,566,379,299,200,153,97]},{"d":"2012-11-16","u":1,"r":[65,21,9,6,5,36,130,367,711,351,198,218,290,278,251,267,383,580,505,332,227,178,162,128],"b":[55,20,12,9,14,27,131,341,693,327,197,251,262,299,274,356,434,654,496,361,255,199,163,162],"m":[57,26,14,9,9,38,165,455,799,429,232,266,341,334,309,328,470,863,795,554,397,299,222,136],"t":[44,20,11,7,7,31,136,382,686,392,200,241,309,316,283,304,445,723,648,489,357,260,187,118]},{"d":"2012-11-17","u":0,"r":[106,87,49,21,7,11,21,78,168,248,320,423,476,525,555,549,469,403,271,253,172,139,145,133],"b":[122,76,44,20,6,10,16,71,146,259,350,466,606,651,627,567,605,501,359,283,192,220,193,146],"m":[136,104,80,40,13,13,25,57,145,254,397,500,602,608,604,582,557,488,422,338,259,208,169,122],"t":[114,78,62,31,9,9,18,43,113,236,363,454,542,565,559,548,506,439,365,292,205,164,136,94]},{"d":"2012-11-18","u":0,"r":[129,95,73,46,12,12,15,42,119,204,329,359,442,447,428,407,372,280,276,210,129,110,74,59],"b":[124,108,70,48,11,12,19,68,119,273,405,504,585,686,654,724,653,493,405,277,200,171,134,109],"m":[128,98,75,37,12,12,23,53,136,238,372,468,564,570,566,545,522,457,396,317,243,194,158,114],"t":[94,79,58,29,9,9,18,44,114,198,306,402,477,476,470,486,412,355,325,274,214,176,135,110]},{"d":"2012-11-19","u":1,"r":[27,19,5,2,12,39,131,386,663,278,139,197,242,251,217,257,380,619,580,406,259,203,113,74],"b":[49,30,20,4,4,24,71,264,540,397,266,367,419,420,444,382,434,596,551,353,304,155,112,63],"m":[50,23,12,7,8,33,145,400,703,377,204,234,300,294,272,289,414,759,700,488,350,263,195,119],"t":[46,20,11,7,7,31,137,386,651,325,166,186,241,279,248,268,372,653,597,424,294,229,168,106]},{"d":"2012-11-20","u":1,"r":[29,13,5,2,6,34,148,418,665,326,176,205,313,267,224,287,395,590,550,384,235,157,122,83],"b":[23,5,11,5,9,18,50,107,211,110,94,155,196,218,203,217,310,608,559,356,223,187,135,84],"m":[50,23,12,7,8,33,146,401,704,378,205,234,300,295,272,289,415,761,701,489,350,263,195,120],"t":[41,21,10,6,7,30,128,366,657,318,180,201,246,253,225,255,338,603,581,408,282,226,172,96]},{"d":"2012-11-21","u":1,"r":[26,14,8,2,10,29,101,273,551,365,172,241,344,365,413,449,469,374,311,243,136,105,88,57],"b":[24,12,1,5,6,39,146,415,691,332,171,151,240,214,181,260,321,583,567,396,267,213,173,87],"m":[48,22,12,7,7,32,140,387,679,365,198,226,290,284,262,279,400,734,676,471,338,254,188,115],"t":[42,19,9,6,6,26,114,304,508,308,179,215,292,286,266,286,403,693,693,446,286,235,172,100]},{"d":"2012-11-22","u":0,"r":[46,42,18,6,3,8,17,56,97,119,219,232,262,269,220,228,182,109,70,44,52,46,44,36],"b":[34,16,7,2,5,37,147,410,646,323,153,166,213,217,201,217,342,563,573,386,285,224,153,125],"m":[122,93,71,36,12,11,22,51,130,228,356,448,540,546,542,522,500,438,379,304,232,186,152,110],"t":[95,67,46,23,7,7,15,32,85,167,288,403,482,502,517,504,469,408,328,237,178,150,118,82]},{"d":"2012-11-23","u":1,"r":[32,13,5,1,4,10,20,77,94,112,201,251,379,424,435,447,357,300,208,154,142,98,79,67],"b":[65,21,9,6,5,36,130,367,711,351,198,218,290,278,251,267,383,580,505,332,227,178,162,128],"m":[58,27,14,9,9,38,167,460,808,434,235,269,345,338,312,332,476,873,804,561,402,302,224,137],"t":[44,20,10,6,6,27,120,338,564,324,199,251,342,345,330,342,460,875,798,563,450,341,258,155]},{"d":"2012-11-24","u":0,"r":[42,20,32,11,3,3,10,25,62,122,142,186,199,225,207,198,170,126,145,83,58,75,76,57],"b":[106,87,49,21,7,11,21,78,168,248,320,423,476,525,555,549,469,403,271,253,172,139,145,133],"m":[138,105,81,40,13,13,25,58,147,257,401,505,609,615,611,589,564,493,427,342,262,210,171,124],"t":[151,102,78,35,11,11,19,45,110,181,262,331,400,455,452,416,381,325,290,243,178,146,122,91]},{"d":"2012-11-25","u":0,"r":[34,36,28,8,2,3,11,21,34,96,139,204,202,195,203,245,228,181,141,127,119,64,62,41],"b":[129,95,73,46,12,12,15,42,119,204,329,359,442,447,428,407,372,280,276,210,129,110,74,59],"m":[129,99,75,38,12,12,23,54,138,241,376,473,570,576,572,551,528,462,400,320,245,196,160,116],"t":[85,67,53,27,8,8,15,36,89,155,243,288,326,325,359,378,370,316,264,224,159,142,108,75]},{"d":"2012-11-26","u":1,"r":[23,10,5,5,10,41,124,365,638,286,147,130,210,217,228,230,346,553,521,371,277,181,104,65],"b":[27,19,5,2,12,39,131,386,663,278,139,197,242,251,217,257,380,619,580,406,259,203,113,74],"m":[51,23,12,8,8,33,147,405,711,382,207,237,303,297,275,292,419,768,708,493,354,266,197,121],"t":[32,14,7,4,5,23,102,306,516,294,170,226,290,281,250,271,414,750,605,407,299,229,163,94]},{"d":"2012-11-27","u":1,"r":[26,6,5,4,5,31,100,293,500,268,57,65,76,77,94,155,257,527,482,350,232,185,97,67],"b":[29,13,5,2,6,34,148,418,665,326,176,205,313,267,224,287,395,590,550,384,235,157,122,83],"m":[51,23,12,8,8,33,147,406,712,383,207,237,304,298,275,293,420,770,709,494,354,266,198,121],"t":[39,18,10,3,3,26,114,186,332,285,84,85,98,95,85,172,250,474,433,312,227,162,124,76]},{"d":"2012-11-28","u":1,"r":[23,12,1,3,4,39,136,409,692,322,161,146,208,214,176,179,325,563,542,387,263,223,154,78],"b":[26,14,8,2,10,29,101,273,551,365,172,241,344,365,413,449,469,374,311,243,136,105,88,57],"m":[49,22,12,7,8,32,142,391,687,369,200,229,293,287,266,282,405,742,684,477,342,257,190,117],"t":[32,15,8,5,5,24,106,302,516,294,159,181,235,228,214,236,345,620,561,395,289,209,149,88]},{"d":"2012-11-29","u":1,"r":[29,16,7,null,7,42,121,362,679,299,178,163,236,224,187,220,370,561,537,344,252,208,151,130],"b":[46,42,18,null,3,8,17,56,97,119,219,232,262,269,220,228,182,109,70,44,52,46,44,36],"m":[54,25,13,null,8,36,157,433,761,409,222,253,324,318,294,313,448,822,758,528,378,284,211,129],"t":[36,16,8,null,5,22,106,283,473,272,154,215,262,271,225,244,356,645,574,384,280,187,142,96]},{"d":"2012-11-30","u":1,"r":[52,19,12,4,3,40,106,352,729,330,169,201,268,262,251,296,405,582,509,377,245,183,163,110],"b":[32,13,5,1,4,10,20,77,94,112,201,251,379,424,435,447,357,300,208,154,142,98,79,67],"m":[58,27,14,9,9,38,169,465,817,439,238,272,348,342,316,336,481,883,814,567,406,306,227,139],"t":[41,18,10,6,6,24,106,322,503,291,166,203,277,284,253,287,428,730,601,434,317,226,173,101]},{"d":"2012-12-01","u":0,"r":[108,69,50,15,5,13,27,63,144,193,256,392,446,509,479,484,443,320,297,249,198,158,147,126],"b":[42,20,32,11,3,3,10,25,62,122,142,186,199,225,207,198,170,126,145,83,58,75,76,57],"m":[116,90,71,34,11,11,21,49,124,215,336,412,492,508,508,496,473,410,366,290,223,177,144,106],"t":[98,77,56,28,10,9,18,39,96,164,255,346,389,412,432,470,433,350,311,247,209,149,124,99]},{"d":"2012-12-02","u":0,"r":[117,94,74,25,7,8,16,31,93,172,293,355,520,431,473,417,443,303,203,174,154,99,96,51],"b":[34,36,28,8,2,3,11,21,34,96,139,204,202,195,203,245,228,181,141,127,119,64,62,41],"m":[109,84,66,32,10,10,20,46,116,201,314,386,461,476,476,464,443,384,343,271,209,166,135,99],"t":[92,72,57,25,8,8,15,36,93,160,249,316,377,476,520,502,452,215,360,274,224,193,160,115]},{"d":"2012-12-03","u":1,"r":[21,13,10,8,5,38,138,396,731,308,136,233,268,321,260,268,442,708,692,471,300,221,144,102],"b":[23,10,5,5,10,41,124,365,638,286,147,130,210,217,228,230,346,553,521,371,277,181,104,65],"m":[43,20,11,6,7,29,127,349,599,319,173,193,245,246,228,246,351,639,606,418,301,224,166,104],"t":[48,24,14,8,8,31,144,355,680,376,213,246,327,353,324,348,509,851,780,553,342,270,198,125]},{"d":"2012-12-04","u":1,"r":[55,25,8,4,7,46,153,502,721,336,156,207,312,272,270,300,435,743,731,460,306,280,181,96],"b":[26,6,5,4,5,31,100,293,500,268,57,65,76,77,94,155,257,527,482,350,232,185,97,67],"m":[43,20,11,6,7,29,127,350,600,319,174,194,246,246,229,246,352,640,608,419,302,225,167,104],"t":[51,25,13,7,8,36,131,459,746,423,216,243,324,302,288,323,496,849,778,530,373,286,219,143]},{"d":"2012-12-05","u":1,"r":[37,11,9,7,10,49,124,398,759,388,141,172,232,214,218,285,377,605,609,414,293,198,105,74],"b":[23,12,1,3,4,39,136,409,692,322,161,146,208,214,176,179,325,563,542,387,263,223,154,78],"m":[41,19,10,6,6,28,122,337,579,308,167,186,237,237,221,238,339,617,586,404,291,217,161,100],"t":[63,31,15,10,11,46,105,282,792,401,207,241,297,299,281,304,426,774,710,455,300,230,168,100]},{"d":"2012-12-06","u":1,"r":[44,16,9,null,9,32,124,389,659,276,145,178,235,245,212,270,331,617,565,373,227,191,133,93],"b":[29,16,7,null,7,42,121,362,679,299,178,163,236,224,187,220,370,561,537,344,252,208,151,130],"m":[46,21,11,null,7,31,136,374,641,341,185,207,262,263,244,263,376,684,649,447,322,240,178,111],"t":[39,18,9,null,6,25,110,312,527,281,142,163,215,221,196,224,325,580,525,341,217,166,136,86]},{"d":"2012-12-07","u":1,"r":[48,28,11,5,10,26,84,215,441,301,166,203,240,220,215,303,375,568,498,352,241,171,165,122],"b":[52,19,12,4,3,40,106,352,729,330,169,201,268,262,251,296,405,582,509,377,245,183,163,110],"m":[49,23,12,8,8,34,146,401,689,366,199,222,282,282,263,283,404,734,697,480,346,258,191,119],"t":[39,17,10,6,7,27,129,208,646,318,173,186,242,249,220,237,369,692,654,459,195,237,181,114]},{"d":"2012-12-08","u":0,"r":[103,100,70,29,12,6,20,39,111,170,287,404,486,547,542,541,507,345,304,246,182,209,160,162],"b":[108,69,50,15,5,13,27,63,144,193,256,392,446,509,479,484,443,320,297,249,198,158,147,126],"m":[118,90,72,35,11,11,22,50,125,217,340,417,498,514,514,502,478,415,370,293,226,179,146,108],"t":[116,91,73,37,12,12,23,54,139,226,348,414,469,468,462,514,499,411,382,322,207,170,150,118]},{"d":"2012-12-09","u":0,"r":[118,102,78,48,12,8,6,23,69,103,219,250,315,285,232,225,253,229,198,122,108,96,78,51],"b":[117,94,74,25,7,8,16,31,93,172,293,355,520,431,473,417,443,303,203,174,154,99,96,51],"m":[110,85,67,33,10,10,20,47,117,203,318,391,466,482,481,470,448,389,347,274,211,168,137,101],"t":[119,93,74,37,12,12,13,32,78,220,320,381,436,412,407,217,211,192,170,150,110,157,76,56]},{"d":"2012-12-10","u":1,"r":[20,4,5,4,12,27,123,294,584,284,133,134,173,220,210,236,345,616,564,427,300,245,126,84],"b":[21,13,10,8,5,38,138,396,731,308,136,233,268,321,260,268,442,708,692,471,300,221,144,102],"m":[43,20,11,6,7,29,128,353,606,322,175,195,248,248,231,249,355,646,613,423,304,227,168,105],"t":[24,19,11,7,7,32,140,393,714,357,192,124,145,140,243,266,387,717,653,566,365,256,215,135]},{"d":"2012-12-11","u":1,"r":[31,8,1,3,8,41,118,380,724,334,154,173,226,254,204,270,358,601,546,433,257,207,106,64],"b":[55,25,8,4,7,46,153,502,721,336,156,207,312,272,270,300,435,743,731,460,306,280,181,96],"m":[43,20,11,6,7,29,128,354,607,323,176,196,248,249,232,249,356,648,615,424,305,228,169,105],"t":[30,25,12,4,7,17,132,404,638,344,186,186,228,233,208,224,327,575,549,390,284,218,157,100]},{"d":"2012-12-12","u":1,"r":[34,21,9,10,4,37,128,369,688,285,136,172,232,238,225,228,329,561,540,402,268,202,122,79],"b":[37,11,9,7,10,49,124,398,759,388,141,172,232,214,218,285,377,605,609,414,293,198,105,74],"m":[42,19,10,6,6,28,124,341,586,311,169,189,239,240,223,240,343,624,592,408,294,219,163,101],"t":[42,18,10,6,6,27,109,305,510,272,148,170,222,215,190,206,299,532,512,340,270,192,146,87]},{"d":"2012-12-13","u":1,"r":[32,23,8,2,8,33,114,385,679,325,167,189,282,271,242,280,406,550,466,348,241,213,148,120],"b":[44,16,9,2,9,32,124,389,659,276,145,178,235,245,212,270,331,617,565,373,227,191,133,93],"m":[46,21,12,7,7,32,137,378,649,345,188,209,265,266,247,266,380,692,656,452,326,243,180,112],"t":[38,18,9,6,6,26,125,329,555,316,182,207,267,262,234,253,347,621,593,397,290,209,147,93]},{"d":"2012-12-14","u":1,"r":[47,26,9,12,10,34,113,308,636,343,190,211,273,313,299,309,417,622,455,319,221,172,138,134],"b":[48,28,11,5,10,26,84,215,441,301,166,203,240,220,215,303,375,568,498,352,241,171,165,122],"m":[50,23,12,8,8,34,148,406,697,371,201,225,285,286,266,286,409,743,705,486,350,261,194,121],"t":[38,18,10,5,6,25,96,313,532,297,159,207,289,280,277,298,408,700,716,478,326,231,167,105]},{"d":"2012-12-15","u":0,"r":[94,95,69,23,6,3,11,48,119,220,273,393,453,456,426,447,413,309,272,257,201,184,156,119],"b":[103,100,70,29,12,6,20,39,111,170,287,404,486,547,542,541,507,345,304,246,182,209,160,162],"m":[119,92,72,35,11,11,22,51,127,220,344,422,504,520,520,507,484,420,374,296,228,181,148,109],"t":[114,72,62,27,9,9,17,41,107,188,331,414,528,522,543,556,515,467,391,312,228,201,167,116]},{"d":"2012-12-16","u":0,"r":[110,96,87,38,11,9,6,27,88,132,257,295,417,356,310,338,400,243,107,109,122,106,89,33],"b":[118,102,78,48,12,8,6,23,69,103,219,250,315,285,232,225,253,229,198,122,108,96,78,51],"m":[111,86,68,33,11,11,20,47,119,206,322,395,472,487,487,475,453,393,351,278,214,170,138,102],"t":[115,48,65,33,11,11,20,48,125,203,296,351,421,425,420,405,394,357,184,270,209,160,149,100]},{"d":"2012-12-17","u":1,"r":[28,15,5,3,5,24,108,319,592,282,135,170,232,210,181,211,302,495,507,340,200,120,54,47],"b":[20,4,5,4,12,27,123,294,584,284,133,134,173,220,210,236,345,616,564,427,300,245,126,84],"m":[44,20,11,6,7,30,130,357,613,326,177,198,251,251,234,252,360,654,620,428,308,230,170,106],"t":[45,21,11,7,4,33,135,380,679,354,173,194,238,231,206,232,185,605,577,432,312,239,183,67]},{"d":"2012-12-18","u":1,"r":[18,15,7,5,8,36,118,355,662,326,184,269,313,286,247,246,363,572,525,353,268,168,132,81],"b":[31,8,1,3,8,41,118,380,724,334,154,173,226,254,204,270,358,601,546,433,257,207,106,64],"m":[44,20,11,6,7,30,130,358,614,327,178,198,251,252,234,252,360,655,622,428,309,230,171,106],"t":[50,24,13,8,9,35,145,406,716,379,214,254,172,327,269,292,412,710,650,461,319,244,178,112]},{"d":"2012-12-19","u":1,"r":[41,15,3,5,7,31,112,363,678,317,164,200,236,213,218,237,334,562,569,336,241,168,129,88],"b":[34,21,9,10,4,37,128,369,688,285,136,172,232,238,225,228,329,561,540,402,268,202,122,79],"m":[42,19,10,6,6,29,125,345,592,315,171,191,242,243,226,243,347,632,599,413,298,222,164,102],"t":[41,19,10,6,6,26,108,323,503,288,166,222,272,277,247,267,388,706,644,457,314,228,174,103]},{"d":"2012-12-20","u":1,"r":[42,20,8,4,6,35,118,350,599,317,161,190,212,217,214,249,302,475,381,118,50,26,21,13],"b":[32,23,8,2,8,33,114,385,679,325,167,189,282,271,242,280,406,550,466,348,241,213,148,120],"m":[47,22,12,7,7,32,139,382,656,349,190,212,268,269,250,269,385,700,664,458,330,246,182,114],"t":[46,22,12,6,7,29,128,357,602,301,163,187,243,234,210,215,315,582,550,226,163,125,93,68]},{"d":"2012-12-21","u":1,"r":[17,9,3,3,6,13,80,208,472,267,154,162,224,240,219,263,281,321,243,153,112,70,63,40],"b":[47,26,9,12,10,34,113,308,636,343,190,211,273,313,299,309,417,622,455,319,221,172,138,134],"m":[50,23,13,8,8,34,149,410,705,375,204,227,288,289,269,289,413,751,713,492,354,264,196,122],"t":[32,16,9,5,9,35,160,426,719,368,204,203,250,242,216,220,322,528,504,418,308,223,169,107]},{"d":"2012-12-22","u":0,"r":[31,35,23,7,5,5,13,20,29,90,118,159,146,158,161,153,147,114,82,60,61,53,39,40],"b":[94,95,69,23,6,3,11,48,119,220,273,393,453,456,426,447,413,309,272,257,201,184,156,119],"m":[120,93,73,36,12,12,22,51,128,222,348,427,509,526,526,513,489,425,379,300,231,184,150,110],"t":[109,85,68,34,11,11,21,51,124,200,291,371,450,472,467,458,417,357,298,235,184,141,117,88]},{"d":"2012-12-23","u":0,"r":[27,20,18,9,4,6,9,19,48,56,93,152,196,186,175,137,190,114,93,58,52,42,58,25],"b":[110,96,87,38,11,9,6,27,88,132,257,295,417,356,310,338,400,243,107,109,122,106,89,33],"m":[113,87,68,33,11,11,21,48,120,208,326,400,477,493,492,481,458,398,355,281,216,172,140,103],"t":[88,69,51,26,8,8,13,32,74,150,230,298,409,432,456,443,430,360,306,260,173,133,112,84]},{"d":"2012-12-24","u":1,"r":[12,11,5,3,null,9,17,30,66,85,103,124,135,70,46,33,33,26,26,18,23,22,12,11],"b":[28,15,5,3,null,24,108,319,592,282,135,170,232,210,181,211,302,495,507,340,200,120,54,47],"m":[44,20,11,7,null,30,131,361,620,330,179,200,254,254,236,254,364,661,628,432,312,232,172,107],"t":[33,15,8,5,null,20,98,278,501,248,134,145,190,90,80,86,125,235,224,274,116,89,117,42]},{"d":"2012-12-25","u":0,"r":[13,13,7,null,1,3,7,6,11,28,32,86,114,121,126,107,86,50,43,36,40,34,19,30],"b":[18,15,7,null,8,36,118,355,662,326,184,269,313,286,247,246,363,572,525,353,268,168,132,81],"m":[101,78,61,null,10,10,18,43,108,187,292,359,428,442,442,431,411,357,318,252,194,154,126,92],"t":[38,55,44,null,6,6,12,29,76,124,222,281,336,426,406,375,337,273,238,201,157,123,101,72]},{"d":"2012-12-26","u":1,"r":[9,7,1,2,2,11,36,26,31,23,8,10,10,15,20,13,13,53,43,35,32,20,11,10],"b":[41,15,3,5,7,31,112,363,678,317,164,200,236,213,218,237,334,562,569,336,241,168,129,88],"m":[43,20,11,6,7,29,127,349,599,319,173,193,245,246,228,246,351,639,606,418,301,224,166,104],"t":[36,16,9,5,5,22,96,142,241,120,61,66,86,83,73,90,131,247,249,189,143,182,67,45]},{"d":"2012-12-27","u":1,"r":[3,5,2,1,3,11,45,90,208,133,75,103,109,118,119,120,174,257,197,117,91,63,44,26],"b":[42,20,8,4,6,35,118,350,599,317,161,190,212,217,214,249,302,475,381,118,50,26,21,13],"m":[47,22,12,7,7,32,140,387,664,353,192,214,271,272,253,272,389,708,672,463,333,249,184,115],"t":[20,8,8,5,5,26,117,328,594,300,163,162,230,223,162,175,257,487,432,331,242,171,131,82]},{"d":"2012-12-28","u":1,"r":[25,9,5,2,4,15,51,112,239,191,162,178,222,222,261,225,250,271,213,128,97,92,62,59],"b":[17,9,3,3,6,13,80,208,472,267,154,162,224,240,219,263,281,321,243,153,112,70,63,40],"m":[51,24,13,8,8,35,151,415,713,379,206,230,292,292,272,293,418,760,721,497,358,267,198,123],"t":[38,19,11,6,6,28,123,345,578,288,157,180,235,228,203,219,345,540,515,334,244,185,142,90]},{"d":"2012-12-29","u":0,"r":[26,37,19,6,3,3,7,18,44,49,41,45,48,84,98,129,147,118,110,97,66,60,54,32],"b":[31,35,23,7,5,5,13,20,29,90,118,159,146,158,161,153,147,114,82,60,61,53,39,40],"m":[122,94,74,36,12,12,22,52,130,225,352,432,515,532,532,519,495,430,383,303,234,186,151,111],"t":[91,70,56,28,9,9,19,45,107,175,148,142,160,159,315,307,392,316,319,254,200,156,121,91]},{"d":"2012-12-30","u":0,"r":[41,28,19,15,7,2,8,13,33,74,122,136,144,169,160,138,133,123,125,102,72,47,36,49],"b":[27,20,18,9,4,6,9,19,48,56,93,152,196,186,175,137,190,114,93,58,52,42,58,25],"m":[114,88,69,34,11,11,21,48,121,211,329,404,482,498,498,486,464,402,359,284,219,174,142,104],"t":[90,71,57,28,9,9,17,43,107,174,274,326,396,416,412,379,368,314,241,280,161,123,101,77]},{"d":"2012-12-31","u":1,"r":[34,19,11,1,null,9,40,85,196,157,120,157,224,203,247,315,214,164,122,119,89,90,61,49],"b":[12,11,5,3,null,9,17,30,66,85,103,124,135,70,46,33,33,26,26,18,23,22,12,11],"m":[45,21,11,7,null,30,133,365,627,334,181,202,256,257,239,257,368,669,635,438,315,235,174,108],"t":[30,14,7,4,null,20,88,249,388,207,112,130,171,180,170,183,250,475,453,314,229,190,146,90]}]}</script>
+<script>
+(function () {
+  "use strict";
+  document.documentElement.classList.add("com-js");
+  var D = JSON.parse(document.getElementById("dados").textContent);
+  var calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var COR = { cobalto: "#2B45D8", laranja: "#D9822B", tinta: "#18202D", cinza: "#9AA3B2", folha: "#F7F8F5" };
+  var TIPO = { "1": "dia útil", "0": "fim de semana e feriado" };
+  var ESTACAO = { todas: "ano inteiro", "1": "primavera", "2": "verão", "3": "outono", "4": "inverno" };
+  var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+  // ---------- formatação ----------
+  function num(v, casas) {
+    if (v === null || v === undefined) return "sem dado";
+    return v.toLocaleString("pt-BR", { minimumFractionDigits: casas || 0, maximumFractionDigits: casas || 0 });
+  }
+  function pct(v) { return num(v, 1) + "%"; }
+  function el(tag, cls, texto) { var e = document.createElement(tag); if (cls) e.className = cls; if (texto !== undefined) e.textContent = texto; return e; }
+  function sv(tag, attrs) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function dataBR(iso) { var p = iso.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); return SEMANA[d.getDay()] + " " + p[2] + "/" + p[1]; }
+
+  // ---------- dica flutuante (mouse, toque e teclado) ----------
+  var dica = document.getElementById("dica");
+  function mostrarDica(linhas, x, y) {
+    dica.textContent = "";
+    linhas.forEach(function (l, i) {
+      if (typeof l === "string") { dica.appendChild(el(i === 0 ? "b" : "div", null, l)); return; }
+      var d = el("div"); var q = el("i"); q.style.background = l.cor; d.appendChild(q); d.appendChild(document.createTextNode(l.texto)); dica.appendChild(d);
+    });
+    dica.classList.add("visivel");
+    var w = dica.offsetWidth, h = dica.offsetHeight;
+    var left = Math.min(Math.max(8, x - w / 2), window.innerWidth - w - 8);
+    var top = y - h - 14; if (top < 60) top = y + 24;
+    dica.style.transform = "translate(" + Math.round(left) + "px," + Math.round(top) + "px)";
+  }
+  function esconderDica() { dica.classList.remove("visivel"); }
+  function ligarDica(alvo, linhas) {
+    alvo.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") mostrarDica(linhas, e.clientX, e.clientY); });
+    alvo.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") mostrarDica(linhas, e.clientX, e.clientY); });
+    alvo.addEventListener("pointerleave", esconderDica);
+    alvo.addEventListener("focus", function () { if (alvo.matches(":focus-visible")) { var r = alvo.getBoundingClientRect(); mostrarDica(linhas, r.left + r.width / 2, r.top); } });
+    alvo.addEventListener("blur", esconderDica);
+  }
+  window.addEventListener("scroll", esconderDica, { passive: true });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") esconderDica(); });
+
+  function alternar(grupo, aoMudar) {
+    var botoes = grupo.querySelectorAll(".chip");
+    botoes.forEach(function (b) {
+      b.addEventListener("click", function () {
+        botoes.forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+        aoMudar(b.dataset.valor);
+      });
+    });
+  }
+
+  function escalaY(max) {
+    // passo "redondo" para a grade: 1, 2 ou 5 vezes 10^n
+    var bruto = max / 4, p = Math.pow(10, Math.floor(Math.log10(bruto))), f = bruto / p;
+    var passo = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+    return { passo: passo, max: Math.ceil(max / passo) * passo };
+  }
+
+  // ---------- gráfico de linhas/áreas em SVG com mira e dica ----------
+  // cfg: {alvo, rotulos[], series:[{nome, cor, valores[], tipo:"area"|"linha", tracejado, base[] (para área empilhada)}],
+  //       formatoY, dicaTitulo(i), altura, rotuloX(i) -> texto ou null}
+  function graficoLinhas(cfg) {
+    var alvo = cfg.alvo; alvo.textContent = "";
+    var W = Math.max(alvo.clientWidth, 280), H = cfg.altura || (W < 500 ? 240 : 320);
+    var m = { t: 12, r: 10, b: 28, l: 44 };
+    var n = cfg.rotulos.length;
+    var maior = 0;
+    cfg.series.forEach(function (s) { s.valores.forEach(function (v) { if (v !== null && v > maior) maior = v; }); });
+    var e = escalaY(maior);
+    var x = function (i) { return m.l + (n === 1 ? 0 : i * (W - m.l - m.r) / (n - 1)); };
+    var y = function (v) { return H - m.b - v / e.max * (H - m.t - m.b); };
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, "aria-hidden": "true", focusable: "false" });
+    for (var g = 0; g <= e.max + 1e-9; g += e.passo) {
+      svg.appendChild(sv("line", { x1: m.l, x2: W - m.r, y1: y(g), y2: y(g), "class": g === 0 ? "base-eixo" : "grade" }));
+      var tg = sv("text", { x: m.l - 6, y: y(g) + 4, "text-anchor": "end" }); tg.textContent = num(g); svg.appendChild(tg);
+    }
+    cfg.rotulos.forEach(function (r, i) {
+      var t = cfg.rotuloX(i, W); if (t === null) return;
+      var tx = sv("text", { x: x(i), y: H - 8, "text-anchor": "middle" }); tx.textContent = t; svg.appendChild(tx);
+    });
+    var grupo = sv("g", { "class": calmo ? "" : "desenhar" });
+    cfg.series.forEach(function (s) {
+      var d = "", aberto = false;
+      if (s.tipo === "area") {
+        var topo = [], fundo = [];
+        s.valores.forEach(function (v, i) { topo.push(x(i) + "," + y(v)); fundo.unshift(x(i) + "," + y(s.base ? s.base[i] : 0)); });
+        grupo.appendChild(sv("polygon", { points: topo.concat(fundo).join(" "), fill: s.cor, "class": "area" }));
+        grupo.appendChild(sv("polyline", { points: topo.join(" "), fill: "none", stroke: COR.folha, "stroke-width": 2 }));
+        return;
+      }
+      s.valores.forEach(function (v, i) {
+        if (v === null) { aberto = false; return; }
+        d += (aberto ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); aberto = true;
+      });
+      var p = sv("path", { d: d, stroke: s.cor, "class": "serie" });
+      if (s.tracejado) p.setAttribute("stroke-dasharray", "5 4");
+      if (s.largura) p.setAttribute("stroke-width", s.largura);
+      grupo.appendChild(p);
+    });
+    svg.appendChild(grupo);
+    var mira = sv("line", { y1: m.t, y2: H - m.b, "class": "mira" }); svg.appendChild(mira);
+    var pontos = cfg.series.map(function (s) { var c = sv("circle", { r: 4.5, fill: s.cor, "class": "ponto" }); svg.appendChild(c); return c; });
+    alvo.appendChild(svg);
+
+    function marcar(i, cx, cy) {
+      alvo.classList.add("ativo");
+      mira.setAttribute("x1", x(i)); mira.setAttribute("x2", x(i));
+      var linhas = [cfg.dicaTitulo(i)];
+      cfg.series.forEach(function (s, k) {
+        var topoV = s.valores[i];
+        if (topoV === null) { pontos[k].setAttribute("cy", -99); return; }
+        pontos[k].setAttribute("cx", x(i)); pontos[k].setAttribute("cy", y(topoV));
+        var v = s.real ? s.real[i] : topoV;
+        linhas.push({ cor: s.cor, texto: s.nome + ": " + cfg.formatoY(v) });
+      });
+      if (cfg.dicaExtra) cfg.dicaExtra(i).forEach(function (l) { linhas.push(l); });
+      mostrarDica(linhas, cx, cy);
+    }
+    function porPonteiro(ev) {
+      var r = svg.getBoundingClientRect();
+      var px = (ev.clientX - r.left) * W / r.width;
+      var i = Math.round((px - m.l) / ((W - m.l - m.r) / Math.max(n - 1, 1)));
+      i = Math.max(0, Math.min(n - 1, i));
+      marcar(i, ev.clientX, r.top + y(maiorEm(i)) * r.height / H);
+    }
+    function maiorEm(i) { var v = 0; cfg.series.forEach(function (s) { if (s.valores[i] !== null && s.valores[i] > v) v = s.valores[i]; }); return v; }
+    svg.addEventListener("pointermove", porPonteiro);
+    svg.addEventListener("pointerdown", porPonteiro);
+    svg.addEventListener("pointerleave", function () { alvo.classList.remove("ativo"); esconderDica(); });
+    // teclado: setas andam pela série
+    alvo.tabIndex = 0;
+    var atual = -1;
+    alvo.onkeydown = function (ev) {
+      if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+      ev.preventDefault();
+      atual = Math.max(0, Math.min(n - 1, atual + (ev.key === "ArrowRight" ? 1 : -1)));
+      var r = svg.getBoundingClientRect();
+      marcar(atual, r.left + x(atual) * r.width / W, r.top + y(maiorEm(atual)) * r.height / H);
+    };
+    alvo.onblur = function () { alvo.classList.remove("ativo"); esconderDica(); atual = -1; };
+  }
+
+  // redesenha os SVG quando a largura muda (sem refazer se só a altura mudou)
+  var redesenhos = [], larguraAntes = window.innerWidth;
+  window.addEventListener("resize", function () {
+    if (window.innerWidth === larguraAntes) return; larguraAntes = window.innerWidth;
+    clearTimeout(window.__t); window.__t = setTimeout(function () { redesenhos.forEach(function (f) { f(); }); }, 150);
+  });
+
+  // ---------- assinatura: o dia em 24 horas ----------
+  (function relogio() {
+    var alvo = document.getElementById("faixa-horas");
+    var todas = D.curvas.todas, max = Math.max.apply(null, todas.map(function (c) { return c.media_total; }));
+    ["1", "0"].forEach(function (u) {
+      alvo.appendChild(el("span", "rot", u === "1" ? "Dia útil" : "Fim de semana e feriado"));
+      var ul = el("ul", "celulas"); ul.setAttribute("aria-label", "Aluguéis por hora, " + TIPO[u]);
+      todas.filter(function (c) { return String(c.dia_util) === u; }).forEach(function (c) {
+        var pico = D.picos.find(function (p) { return String(p.dia_util) === u && p.hora === c.hora; });
+        var li = el("li", "celula" + (pico && pico.pico ? " pico" : ""));
+        li.tabIndex = 0;
+        var forca = Math.pow(c.media_total / max, 0.8);
+        li.style.background = "color-mix(in srgb, var(--cobalto) " + Math.round(6 + 94 * forca) + "%, var(--folha))";
+        if (!calmo) li.style.animationDelay = (c.hora * 25) + "ms";
+        var linhas = [c.hora + "h, " + TIPO[u], "Média: " + num(c.media_total, 0) + " aluguéis", "p90: " + num(c.p90_total) + " · " + pct(c.pct_do_dia) + " do dia"];
+        if (pico && pico.pico) linhas.push("Hora de pico em 2012");
+        li.appendChild(el("span", "so-leitor", linhas.join(". ")));
+        ligarDica(li, linhas);
+        ul.appendChild(li);
+      });
+      alvo.appendChild(ul);
+    });
+    var eixo = el("ul", "eixo-horas"); eixo.setAttribute("aria-hidden", "true");
+    for (var h = 0; h < 24; h++) eixo.appendChild(el("li", null, h + "h"));
+    alvo.appendChild(eixo);
+  })();
+
+  // ---------- 1. curva por hora ----------
+  var estCurva = { tipo: "1", estacao: "todas" };
+  function linhasCurva(tipo, estacao) {
+    var fonte = estacao === "todas" ? D.curvas.todas : D.curvas.estacoes.filter(function (c) { return String(c.estacao) === estacao; });
+    return fonte.filter(function (c) { return String(c.dia_util) === tipo; }).sort(function (a, b) { return a.hora - b.hora; });
+  }
+  function desenharCurva() {
+    var c = linhasCurva(estCurva.tipo, estCurva.estacao), outro = linhasCurva(estCurva.tipo === "1" ? "0" : "1", estCurva.estacao);
+    var reg = c.map(function (r) { return r.media_registrados; }), tot = c.map(function (r) { return r.media_total; });
+    document.getElementById("curva-titulo").textContent = "Média de aluguéis por hora · " + TIPO[estCurva.tipo] + " · " + ESTACAO[estCurva.estacao];
+    document.getElementById("leg-outro").textContent = (estCurva.tipo === "1" ? "fim de semana e feriado" : "dia útil") + " (total, para comparar)";
+    graficoLinhas({
+      alvo: document.getElementById("graf-curva"),
+      rotulos: c.map(function (r) { return r.hora; }),
+      series: [
+        { nome: "registrados", cor: COR.cobalto, tipo: "area", valores: reg },
+        { nome: "casuais", cor: COR.laranja, tipo: "area", valores: tot, base: reg, real: c.map(function (r) { return r.media_casuais; }) },
+        { nome: TIPO[estCurva.tipo === "1" ? "0" : "1"] + " (total)", cor: COR.tinta, tracejado: true, valores: outro.map(function (r) { return r.media_total; }) }
+      ],
+      formatoY: function (v) { return num(v, 0); },
+      dicaTitulo: function (i) { return c[i].hora + "h · total " + num(c[i].media_total, 0); },
+      rotuloX: function (i, W) { return i % (W < 500 ? 6 : 3) === 0 ? c[i].hora + "h" : null; }
+    });
+    var pico = c.reduce(function (a, b) { return b.media_total > a.media_total ? b : a; });
+    var cas = c.reduce(function (s, r) { return s + r.media_casuais; }, 0), tt = c.reduce(function (s, r) { return s + r.media_total; }, 0);
+    var res = document.getElementById("curva-resumo"); res.textContent = "";
+    res.appendChild(document.createTextNode("Hora mais cheia: "));
+    res.appendChild(el("strong", null, pico.hora + "h, média de " + num(pico.media_total, 0) + " aluguéis"));
+    res.appendChild(document.createTextNode(". Casuais são " + pct(100 * cas / tt) + " dos aluguéis deste recorte (" + num(c[0].dias_observados) + " dias)."));
+  }
+  alternar(document.getElementById("tipo-dia"), function (v) { estCurva.tipo = v; desenharCurva(); });
+  document.getElementById("sel-estacao").addEventListener("change", function (e) { estCurva.estacao = e.target.value; desenharCurva(); });
+  redesenhos.push(desenharCurva);
+
+  // ---------- 2. usuários ----------
+  (function usuarios() {
+    var lista = document.getElementById("graf-usuarios");
+    var max = Math.max.apply(null, D.usuarios.map(function (u) { return u.media_dia_total; }));
+    D.usuarios.forEach(function (u) {
+      var li = el("li"), linha = el("div", "barra"); linha.tabIndex = 0;
+      var nome = u.dia_util === 1 ? "Dia útil" : "Fim de semana e feriado";
+      linha.appendChild(el("span", "barra-nome", nome + " (" + num(u.dias) + " dias)"));
+      var trilho = el("span", "barra-trilho");
+      var a = el("span", "barra-cheia parte"); a.style.width = (100 * u.media_dia_registrados / max) + "%";
+      var b = el("span", "barra-cheia parte laranja"); b.style.width = (100 * u.media_dia_casuais / max) + "%";
+      trilho.appendChild(a); trilho.appendChild(b); linha.appendChild(trilho);
+      linha.appendChild(el("span", "barra-valor", num(u.media_dia_total)));
+      var linhas = [nome, { cor: COR.cobalto, texto: "registrados: " + num(u.media_dia_registrados) + " por dia" }, { cor: COR.laranja, texto: "casuais: " + num(u.media_dia_casuais) + " por dia (" + pct(u.pct_casuais) + ")" }];
+      linha.appendChild(el("span", "so-leitor", ". Registrados " + num(u.media_dia_registrados) + ", casuais " + num(u.media_dia_casuais) + ", " + pct(u.pct_casuais) + " casuais"));
+      ligarDica(linha, linhas);
+      li.appendChild(linha); lista.appendChild(li);
+    });
+  })();
+
+  // ---------- 3. clima e temperatura ----------
+  function colunasSVG(alvo, itens, formato, titulo) {
+    // itens: [{rotulo, grupos:[{valor, cor, nome}], dica:[...]}]
+    alvo.textContent = "";
+    var W = Math.max(alvo.clientWidth, 280), H = W < 500 ? 230 : 280, m = { t: 22, r: 6, b: 30, l: 44 };
+    var maior = 0; itens.forEach(function (it) { it.grupos.forEach(function (g) { if (g.valor > maior) maior = g.valor; }); });
+    var e = escalaY(maior), y = function (v) { return H - m.b - v / e.max * (H - m.t - m.b); };
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H });
+    svg.appendChild(sv("title", {})).textContent = titulo;
+    for (var g = 0; g <= e.max + 1e-9; g += e.passo) {
+      svg.appendChild(sv("line", { x1: m.l, x2: W - m.r, y1: y(g), y2: y(g), "class": g === 0 ? "base-eixo" : "grade" }));
+      var tg = sv("text", { x: m.l - 6, y: y(g) + 4, "text-anchor": "end" }); tg.textContent = num(g); svg.appendChild(tg);
+    }
+    var largura = (W - m.l - m.r) / itens.length, ng = itens[0].grupos.length;
+    var barra = Math.min(largura * 0.78 / ng, 42);
+    itens.forEach(function (it, i) {
+      var cx = m.l + largura * (i + 0.5);
+      var grupo = sv("g", { tabindex: 0, role: "img", "aria-label": it.dica.join(". ") });
+      grupo.appendChild(sv("rect", { x: cx - largura / 2, y: m.t, width: largura, height: H - m.t - m.b, fill: "transparent" }));
+      it.grupos.forEach(function (gr, k) {
+        var x0 = cx - barra * ng / 2 - (ng - 1) + k * (barra + 2), h = Math.max(H - m.b - y(gr.valor), 1);
+        var r = sv("rect", { x: x0, y: y(gr.valor), width: barra, height: h, rx: 3, fill: gr.cor, "class": "coluna-svg" + (calmo ? "" : " desenhar") });
+        grupo.appendChild(r);
+      });
+      if (it.texto) { var tv = sv("text", { x: cx, y: y(Math.max.apply(null, it.grupos.map(function (g) { return g.valor; }))) - 6, "text-anchor": "middle", "font-weight": 700, fill: COR.tinta }); tv.textContent = it.texto; tv.style.fill = COR.tinta; grupo.appendChild(tv); }
+      var tx = sv("text", { x: cx, y: H - 10, "text-anchor": "middle" }); tx.textContent = it.rotulo; grupo.appendChild(tx);
+      ligarDica(grupo, it.dica);
+      svg.appendChild(grupo);
+    });
+    alvo.appendChild(svg);
+  }
+  var visaoClima = "clima";
+  function desenharClima() {
+    var alvo = document.getElementById("graf-clima"), titulo = document.getElementById("clima-titulo"), leg = document.getElementById("clima-legenda");
+    alvo.textContent = ""; leg.textContent = "";
+    function itemLeg(estilo, texto, cls) { var s = el("span"); var i = el("i", cls || ""); i.setAttribute("style", estilo); s.appendChild(i); s.appendChild(document.createTextNode(texto)); leg.appendChild(s); }
+    if (visaoClima === "clima") {
+      titulo.textContent = "Demanda contra o normal da mesma hora e tipo de dia (100 = normal)";
+      var ul = el("ul", "barras largas"); alvo.appendChild(ul);
+      D.clima.forEach(function (c) {
+        var li = el("li"), linha = el("div", "barra"); linha.tabIndex = 0;
+        linha.appendChild(el("span", "barra-nome", c.descricao));
+        var trilho = el("span", "barra-trilho");
+        var f = el("span", "barra-cheia" + (c.indice_vs_normal < 100 ? " abaixo" : "")); f.style.width = (100 * c.indice_vs_normal / 120) + "%";
+        var med = el("span", "barra-media"); med.style.left = (100 * 100 / 120) + "%";
+        trilho.appendChild(f); trilho.appendChild(med); linha.appendChild(trilho);
+        linha.appendChild(el("span", "barra-valor", num(c.indice_vs_normal, 1)));
+        var linhas = [c.descricao, num(c.horas) + " horas (" + pct(c.pct_horas) + " do período)", "Média de " + num(c.media_por_hora, 1) + " aluguéis por hora", "Índice " + num(c.indice_vs_normal, 1) + " (100 = normal da hora)"];
+        if (c.horas < 30) linhas.push("Poucas horas: número instável");
+        linha.appendChild(el("span", "so-leitor", ". " + linhas.slice(1).join(". ")));
+        ligarDica(linha, linhas);
+        li.appendChild(linha); ul.appendChild(li);
+      });
+      itemLeg("background: var(--cobalto)", "acima do normal");
+      itemLeg("background: var(--abaixo)", "abaixo do normal");
+      itemLeg("border-color: var(--tinta)", "normal da hora (100)", "tracejado");
+    } else {
+      titulo.textContent = "Média de aluguéis por dia, por faixa de temperatura média do dia (°C)";
+      var maiorT = Math.max.apply(null, D.temperatura.map(function (t) { return t.media_dia_total; }));
+      colunasSVG(alvo, D.temperatura.map(function (t) {
+        return {
+          rotulo: t.faixa_de + "-" + t.faixa_ate,
+          grupos: [{ valor: t.media_dia_total, cor: t.media_dia_total === maiorT ? COR.cobalto : COR.cinza }],
+          texto: alvo.clientWidth > 420 ? num(t.media_dia_total) : null,
+          dica: [t.faixa_de + " a " + t.faixa_ate + " °C", num(t.dias) + (t.dias === 1 ? " dia" : " dias"), "Média de " + num(t.media_dia_total) + " aluguéis por dia", "Casuais: " + num(t.media_dia_casuais) + " por dia"].concat(t.dias < 10 ? ["Poucos dias: número instável"] : [])
+        };
+      }), null, "Aluguéis por dia por faixa de temperatura");
+      itemLeg("background: var(--cobalto)", "faixa com a maior média");
+      itemLeg("background: var(--abaixo)", "demais faixas");
+    }
+  }
+  alternar(document.getElementById("visao-clima"), function (v) { visaoClima = v; desenharClima(); });
+  redesenhos.push(desenharClima);
+
+  // ---------- 4. crescimento mensal ----------
+  function desenharMensal() {
+    var por = {}; D.mensal.forEach(function (m) { (por[m.mes] = por[m.mes] || {})[m.ano] = m; });
+    var alvo = document.getElementById("graf-mensal");
+    colunasSVG(alvo, MESES.map(function (nome, i) {
+      var a = por[i + 1][2011], b = por[i + 1][2012];
+      return {
+        rotulo: nome,
+        grupos: [{ valor: a.alugueis, cor: COR.cinza }, { valor: b.alugueis, cor: COR.cobalto }],
+        texto: alvo.clientWidth > 560 ? "+" + num(b.variacao_pct, 0) + "%" : null,
+        dica: [nome, { cor: COR.cinza, texto: "2011: " + num(a.alugueis) }, { cor: COR.cobalto, texto: "2012: " + num(b.alugueis) }, "Variação: +" + pct(b.variacao_pct)]
+      };
+    }), null, "Aluguéis por mês");
+    alvo.querySelectorAll("g[aria-label]").forEach(function (g, i) {
+      var a = por[i + 1][2011], b = por[i + 1][2012];
+      g.setAttribute("aria-label", MESES[i] + ": 2011 " + num(a.alugueis) + ", 2012 " + num(b.alugueis) + ", variação de " + pct(b.variacao_pct));
+    });
+  }
+  redesenhos.push(desenharMensal);
+
+  // ---------- 5. previsão ----------
+  var selSemana = document.getElementById("sel-semana");
+  var semanas = [];
+  for (var s = 0; s + 7 <= D.teste.length; s += 7) semanas.push(s);
+  semanas.forEach(function (ini) {
+    var o = el("option", null, dataBR(D.teste[ini].d) + " a " + dataBR(D.teste[ini + 6].d)); o.value = ini; selSemana.appendChild(o);
+  });
+  // começa numa semana típica: a de erro do modelo mais perto do erro do semestre inteiro
+  var erroGeral = D.erro.find(function (e) { return e.nivel === "hora"; }).wape_modelo_tempo;
+  var tipica = 0, distancia = Infinity;
+  semanas.forEach(function (ini) {
+    var e = 0, t = 0;
+    for (var k = ini; k < ini + 7; k++) D.teste[k].r.forEach(function (v, h) { if (v !== null && D.teste[k].b[h] !== null) { e += Math.abs(v - D.teste[k].t[h]); t += v; } });
+    var dif = Math.abs(100 * e / t - erroGeral);
+    if (dif < distancia) { distancia = dif; tipica = ini; }
+  });
+  selSemana.value = tipica;
+  selSemana.options[semanas.indexOf(tipica)].textContent += " (semana típica)";
+  var visaoPrev = "dia";
+  function soma(lista) { var t = 0, ok = false; lista.forEach(function (v) { if (v !== null) { t += v; ok = true; } }); return ok ? t : null; }
+  function desenharPrev() {
+    var alvo = document.getElementById("graf-prev"), titulo = document.getElementById("prev-titulo"), res = document.getElementById("prev-resumo");
+    var real, base, mod, rotulos, tituloDica, rotX, er = 0, eb = 0, tot = 0;
+    if (visaoPrev === "dia") {
+      selSemana.disabled = true;
+      real = D.teste.map(function (d) { return soma(d.r); }); base = D.teste.map(function (d) { return soma(d.b); }); mod = D.teste.map(function (d) { return soma(d.t); });
+      rotulos = D.teste.map(function (d) { return d.d; });
+      titulo.textContent = "Aluguéis por dia, 2º semestre de 2012 (" + D.teste.length + " dias de teste)";
+      tituloDica = function (i) { return dataBR(D.teste[i].d) + "/2012 · " + (D.teste[i].u ? "dia útil" : "fim de semana ou feriado"); };
+      rotX = function (i) { var p = D.teste[i].d.split("-"); return p[2] === "01" ? MESES[+p[1] - 1] : null; };
+    } else {
+      selSemana.disabled = false;
+      var ini = +selSemana.value, dias = D.teste.slice(ini, ini + 7);
+      real = [], base = [], mod = [], rotulos = [];
+      dias.forEach(function (d) { for (var h = 0; h < 24; h++) { real.push(d.r[h]); base.push(d.b[h]); mod.push(d.t[h]); rotulos.push(d.d + " " + h); } });
+      titulo.textContent = "Aluguéis por hora, semana de " + dataBR(dias[0].d) + " a " + dataBR(dias[6].d);
+      tituloDica = function (i) { var d = dias[Math.floor(i / 24)]; return dataBR(d.d) + ", " + (i % 24) + "h"; };
+      rotX = function (i, W) { return i % 24 === 12 ? dataBR(dias[Math.floor(i / 24)].d).split(" ")[0] : null; };
+    }
+    real.forEach(function (v, i) { if (v !== null && base[i] !== null && mod[i] !== null) { er += Math.abs(v - mod[i]); eb += Math.abs(v - base[i]); tot += v; } });
+    graficoLinhas({
+      alvo: alvo, rotulos: rotulos,
+      series: [
+        { nome: "linha de base", cor: COR.laranja, tracejado: true, valores: base, largura: 1.6 },
+        { nome: "modelo com o tempo", cor: COR.cobalto, valores: mod },
+        { nome: "real", cor: COR.tinta, valores: real }
+      ],
+      formatoY: function (v) { return num(v, 0); },
+      dicaTitulo: tituloDica, rotuloX: rotX,
+      dicaExtra: function (i) { return real[i] === null ? [] : ["Erro do modelo: " + num(Math.abs(real[i] - mod[i]), 0)]; }
+    });
+    res.textContent = "";
+    res.appendChild(document.createTextNode("Neste recorte, o erro somado do modelo é "));
+    res.appendChild(el("strong", null, pct(100 * er / tot) + " da demanda"));
+    res.appendChild(document.createTextNode(", contra " + pct(100 * eb / tot) + " da linha de base. Use as setas do teclado no gráfico para andar ponto a ponto."));
+  }
+  alternar(document.getElementById("visao-prev"), function (v) { visaoPrev = v; desenharPrev(); });
+  selSemana.addEventListener("change", desenharPrev);
+  redesenhos.push(desenharPrev);
+
+  // ---------- 6. tabela de picos ----------
+  var tab = document.getElementById("tab-picos"), ord = { campo: "hora", asc: true }, tipoPico = "1";
+  function desenharPicos() {
+    var linhas = D.picos.filter(function (p) { return String(p.dia_util) === tipoPico; });
+    var max = Math.max.apply(null, linhas.map(function (p) { return p.p90; }));
+    var c = ord.campo, sinal = ord.asc ? 1 : -1;
+    linhas.sort(function (a, b) { return (a[c] - b[c]) * sinal; });
+    var corpo = tab.tBodies[0]; corpo.textContent = "";
+    linhas.forEach(function (p) {
+      var tr = el("tr", p.pico ? "linha-pico" : "");
+      var td0 = el("td", "num", p.hora + "h"); tr.appendChild(td0);
+      var td = el("td", "mini-barra", num(p.media));
+      if (p.pico) { td.appendChild(document.createTextNode(" ")); td.appendChild(el("span", "selo", "pico")); }
+      var t = el("span", "trilho"), f = el("span"); f.style.width = (100 * p.media / max) + "%";
+      var m = el("i"); m.style.left = (100 * p.p90 / max) + "%";
+      t.appendChild(f); t.appendChild(m); t.setAttribute("aria-hidden", "true"); td.appendChild(t); tr.appendChild(td);
+      tr.appendChild(el("td", "num", num(p.p90)));
+      tr.appendChild(el("td", "num", num(p.maximo)));
+      tr.appendChild(el("td", "num", num(p.vezes_a_media, 2)));
+      tr.appendChild(el("td", "num", p.posicao + "º"));
+      corpo.appendChild(tr);
+    });
+    tab.querySelectorAll("th[data-campo]").forEach(function (th) {
+      var ativo = th.dataset.campo === ord.campo;
+      if (ativo) th.setAttribute("aria-sort", ord.asc ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
+      th.querySelector(".seta").textContent = ativo ? (ord.asc ? "▲" : "▼") : "";
+    });
+  }
+  tab.querySelectorAll("th[data-campo]").forEach(function (th) {
+    th.querySelector("button").addEventListener("click", function () {
+      var campo = th.dataset.campo;
+      if (ord.campo === campo) ord.asc = !ord.asc; else { ord.campo = campo; ord.asc = campo === "hora" || campo === "posicao"; }
+      desenharPicos();
+    });
+  });
+  alternar(document.getElementById("tipo-pico"), function (v) { tipoPico = v; desenharPicos(); });
+
+  desenharCurva(); desenharClima(); desenharMensal(); desenharPrev(); desenharPicos();
+})();
+</script>
+</body>
+</html>

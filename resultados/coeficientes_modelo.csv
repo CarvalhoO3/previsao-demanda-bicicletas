@@ -1,0 +1,123 @@
+﻿variante,variavel,coeficiente,efeito_pct,leitura
+modelo,"hora 00h, dia útil",1.6840388432376556,,sem leitura isolada
+modelo,"hora 01h, dia útil",0.9524556125094176,,sem leitura isolada
+modelo,"hora 02h, dia útil",0.38290312178822317,,sem leitura isolada
+modelo,"hora 03h, dia útil",-0.053895157710796227,,sem leitura isolada
+modelo,"hora 04h, dia útil",-0.011814107523516526,,sem leitura isolada
+modelo,"hora 05h, dia útil",1.36988336916386,,sem leitura isolada
+modelo,"hora 06h, dia útil",2.820027936431261,,sem leitura isolada
+modelo,"hora 07h, dia útil",3.842160578340241,,sem leitura isolada
+modelo,"hora 08h, dia útil",4.369282404813616,,sem leitura isolada
+modelo,"hora 09h, dia útil",3.680548044698739,,sem leitura isolada
+modelo,"hora 10h, dia útil",3.010563807481959,,sem leitura isolada
+modelo,"hora 11h, dia útil",3.0871595176913695,,sem leitura isolada
+modelo,"hora 12h, dia útil",3.2816956128627437,,sem leitura isolada
+modelo,"hora 13h, dia útil",3.247959386168473,,sem leitura isolada
+modelo,"hora 14h, dia útil",3.138323296978805,,sem leitura isolada
+modelo,"hora 15h, dia útil",3.213407723484672,,sem leitura isolada
+modelo,"hora 16h, dia útil",3.5900595030860973,,sem leitura isolada
+modelo,"hora 17h, dia útil",4.2256307740147,,sem leitura isolada
+modelo,"hora 18h, dia útil",4.179173012009888,,sem leitura isolada
+modelo,"hora 19h, dia útil",3.852911729926198,,sem leitura isolada
+modelo,"hora 20h, dia útil",3.5388667619371312,,sem leitura isolada
+modelo,"hora 21h, dia útil",3.278729939366025,,sem leitura isolada
+modelo,"hora 22h, dia útil",3.0087526649276914,,sem leitura isolada
+modelo,"hora 23h, dia útil",2.5454487397576013,,sem leitura isolada
+modelo,"hora 00h, fim de semana ou feriado",2.4972529075939067,,sem leitura isolada
+modelo,"hora 01h, fim de semana ou feriado",2.255210328220933,,sem leitura isolada
+modelo,"hora 02h, fim de semana ou feriado",2.026151895172849,,sem leitura isolada
+modelo,"hora 03h, fim de semana ou feriado",1.343658697332331,,sem leitura isolada
+modelo,"hora 04h, fim de semana ou feriado",0.2804389861128145,,sem leitura isolada
+modelo,"hora 05h, fim de semana ou feriado",0.286891203054625,,sem leitura isolada
+modelo,"hora 06h, fim de semana ou feriado",0.9001776463264146,,sem leitura isolada
+modelo,"hora 07h, fim de semana ou feriado",1.7289348164332372,,sem leitura isolada
+modelo,"hora 08h, fim de semana ou feriado",2.622922764919814,,sem leitura isolada
+modelo,"hora 09h, fim de semana ou feriado",3.1116757344055337,,sem leitura isolada
+modelo,"hora 10h, fim de semana ou feriado",3.494863463239242,,sem leitura isolada
+modelo,"hora 11h, fim de semana ou feriado",3.6679669154467853,,sem leitura isolada
+modelo,"hora 12h, fim de semana ou feriado",3.80137361883366,,sem leitura isolada
+modelo,"hora 13h, fim de semana ou feriado",3.7972020778948203,,sem leitura isolada
+modelo,"hora 14h, fim de semana ou feriado",3.7595543939964937,,sem leitura isolada
+modelo,"hora 15h, fim de semana ou feriado",3.7367692451028156,,sem leitura isolada
+modelo,"hora 16h, fim de semana ou feriado",3.710543837069112,,sem leitura isolada
+modelo,"hora 17h, fim de semana ou feriado",3.6078878952522997,,sem leitura isolada
+modelo,"hora 18h, fim de semana ou feriado",3.499764481208076,,sem leitura isolada
+modelo,"hora 19h, fim de semana ou feriado",3.3122155367829467,,sem leitura isolada
+modelo,"hora 20h, fim de semana ou feriado",3.064635599920862,,sem leitura isolada
+modelo,"hora 21h, fim de semana ou feriado",2.8680071590125915,,sem leitura isolada
+modelo,"hora 22h, fim de semana ou feriado",2.692014555220516,,sem leitura isolada
+modelo,"hora 23h, fim de semana ou feriado",2.3941515272413234,,sem leitura isolada
+modelo,dia da semana: segunda,-0.11207750302880459,,sem leitura isolada
+modelo,dia da semana: terça,-0.11156681059743984,,sem leitura isolada
+modelo,dia da semana: quarta,-0.14972806975962394,,sem leitura isolada
+modelo,dia da semana: quinta,-0.04911501166468457,,sem leitura isolada
+modelo,dia da semana: sexta,0.020480978055286418,,sem leitura isolada
+modelo,dia da semana: sábado,0.0670768545537209,,sem leitura isolada
+modelo,clima: neblina ou nublado,-0.029469695484006547,-2.9,"% contra tempo limpo, mesma hora"
+modelo,clima: chuva fraca ou neve fraca,-0.21818086085890354,-19.6,"% contra tempo limpo, mesma hora"
+modelo,"clima: chuva forte, gelo ou neve",-0.37412961045034665,-31.2,"% contra tempo limpo, mesma hora"
+modelo,temperatura (°C),0.10156870449144406,,sem leitura isolada
+modelo,temperatura ao quadrado,-0.0014177688078839124,,sem leitura isolada
+modelo,umidade (0 a 1),-0.08397965560448434,,sem leitura isolada
+modelo,tendência (por dia),0.0016352342666048347,81.6,% ao ano
+modelo_tempo,"hora 00h, dia útil",1.9760847635482697,,sem leitura isolada
+modelo_tempo,"hora 01h, dia útil",1.2514518187119588,,sem leitura isolada
+modelo_tempo,"hora 02h, dia útil",0.6863230381313294,,sem leitura isolada
+modelo_tempo,"hora 03h, dia útil",0.24674408566127726,,sem leitura isolada
+modelo_tempo,"hora 04h, dia útil",0.2945762999196635,,sem leitura isolada
+modelo_tempo,"hora 05h, dia útil",1.6720426795211534,,sem leitura isolada
+modelo_tempo,"hora 06h, dia útil",3.1247914270204484,,sem leitura isolada
+modelo_tempo,"hora 07h, dia útil",4.151951183836749,,sem leitura isolada
+modelo_tempo,"hora 08h, dia útil",4.674893346566201,,sem leitura isolada
+modelo_tempo,"hora 09h, dia útil",3.9816816102300985,,sem leitura isolada
+modelo_tempo,"hora 10h, dia útil",3.3130779998146975,,sem leitura isolada
+modelo_tempo,"hora 11h, dia útil",3.381998430005722,,sem leitura isolada
+modelo_tempo,"hora 12h, dia útil",3.5850514559283706,,sem leitura isolada
+modelo_tempo,"hora 13h, dia útil",3.5550646806989654,,sem leitura isolada
+modelo_tempo,"hora 14h, dia útil",3.4399389035770214,,sem leitura isolada
+modelo_tempo,"hora 15h, dia útil",3.5175949827956003,,sem leitura isolada
+modelo_tempo,"hora 16h, dia útil",3.8910219196728946,,sem leitura isolada
+modelo_tempo,"hora 17h, dia útil",4.52910669857974,,sem leitura isolada
+modelo_tempo,"hora 18h, dia útil",4.482641926912088,,sem leitura isolada
+modelo_tempo,"hora 19h, dia útil",4.140018880814376,,sem leitura isolada
+modelo_tempo,"hora 20h, dia útil",3.8263098097966863,,sem leitura isolada
+modelo_tempo,"hora 21h, dia útil",3.5616670144225617,,sem leitura isolada
+modelo_tempo,"hora 22h, dia útil",3.293523527358471,,sem leitura isolada
+modelo_tempo,"hora 23h, dia útil",2.8362479777613445,,sem leitura isolada
+modelo_tempo,"hora 00h, fim de semana ou feriado",2.731979229036337,,sem leitura isolada
+modelo_tempo,"hora 01h, fim de semana ou feriado",2.4903932947936838,,sem leitura isolada
+modelo_tempo,"hora 02h, fim de semana ou feriado",2.26584887679556,,sem leitura isolada
+modelo_tempo,"hora 03h, fim de semana ou feriado",1.5955266183893908,,sem leitura isolada
+modelo_tempo,"hora 04h, fim de semana ou feriado",0.5317096526289558,,sem leitura isolada
+modelo_tempo,"hora 05h, fim de semana ou feriado",0.5283445895674233,,sem leitura isolada
+modelo_tempo,"hora 06h, fim de semana ou feriado",1.1362839054869174,,sem leitura isolada
+modelo_tempo,"hora 07h, fim de semana ou feriado",1.9801112800541076,,sem leitura isolada
+modelo_tempo,"hora 08h, fim de semana ou feriado",2.8623089248480307,,sem leitura isolada
+modelo_tempo,"hora 09h, fim de semana ou feriado",3.3475442968453133,,sem leitura isolada
+modelo_tempo,"hora 10h, fim de semana ou feriado",3.7211990638798023,,sem leitura isolada
+modelo_tempo,"hora 11h, fim de semana ou feriado",3.8926533226673175,,sem leitura isolada
+modelo_tempo,"hora 12h, fim de semana ou feriado",4.018712827443762,,sem leitura isolada
+modelo_tempo,"hora 13h, fim de semana ou feriado",4.015429858133361,,sem leitura isolada
+modelo_tempo,"hora 14h, fim de semana ou feriado",4.003974281297594,,sem leitura isolada
+modelo_tempo,"hora 15h, fim de semana ou feriado",3.9792603811532246,,sem leitura isolada
+modelo_tempo,"hora 16h, fim de semana ou feriado",3.9507901526811526,,sem leitura isolada
+modelo_tempo,"hora 17h, fim de semana ou feriado",3.853570717437372,,sem leitura isolada
+modelo_tempo,"hora 18h, fim de semana ou feriado",3.7352101895254526,,sem leitura isolada
+modelo_tempo,"hora 19h, fim de semana ou feriado",3.5657957802879574,,sem leitura isolada
+modelo_tempo,"hora 20h, fim de semana ou feriado",3.319392646720887,,sem leitura isolada
+modelo_tempo,"hora 21h, fim de semana ou feriado",3.125704628172296,,sem leitura isolada
+modelo_tempo,"hora 22h, fim de semana ou feriado",2.9401777170268653,,sem leitura isolada
+modelo_tempo,"hora 23h, fim de semana ou feriado",2.6571120950825753,,sem leitura isolada
+modelo_tempo,dia da semana: segunda,-0.1710384463023431,,sem leitura isolada
+modelo_tempo,dia da semana: terça,-0.1836183604145195,,sem leitura isolada
+modelo_tempo,dia da semana: quarta,-0.18538724357476888,,sem leitura isolada
+modelo_tempo,dia da semana: quinta,-0.13183277204768284,,sem leitura isolada
+modelo_tempo,dia da semana: sexta,-0.03493249445658193,,sem leitura isolada
+modelo_tempo,dia da semana: sábado,0.08398342741710163,,sem leitura isolada
+modelo_tempo,clima: neblina ou nublado,-0.07771541076393779,-7.5,"% contra tempo limpo, mesma hora"
+modelo_tempo,clima: chuva fraca ou neve fraca,-0.6202401850173449,-46.2,"% contra tempo limpo, mesma hora"
+modelo_tempo,"clima: chuva forte, gelo ou neve",-0.4391745572508148,-35.5,"% contra tempo limpo, mesma hora"
+modelo_tempo,temperatura (°C),0.1032967732879621,,sem leitura isolada
+modelo_tempo,temperatura ao quadrado,-0.001549875473615625,,sem leitura isolada
+modelo_tempo,umidade (0 a 1),-0.19958443543870252,,sem leitura isolada
+modelo_tempo,tendência (por dia),0.001353011036314411,63.9,% ao ano
